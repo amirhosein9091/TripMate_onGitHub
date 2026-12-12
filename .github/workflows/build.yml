@@ -1,0 +1,28 @@
+name: Build TripMate
+
+on:
+  push:
+    branches:
+      - chat-edit
+  pull_request:
+    branches:
+      - chat-edit
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Restore
+        run: dotnet restore TripMate.sln
+
+      - name: Build
+        run: dotnet build TripMate.sln --configuration Release --no-restore
