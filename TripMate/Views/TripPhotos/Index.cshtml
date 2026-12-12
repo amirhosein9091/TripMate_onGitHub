@@ -1,0 +1,211 @@
+﻿@model List<TripMate.Models.TripPhoto>
+
+@{
+    ViewData["Title"] = "آلبوم سفر";
+
+    int tripId = (int)ViewBag.TripId;
+    string currentUserId = ViewBag.CurrentUserId as string ?? "";
+    bool isOwner = ViewBag.IsOwner != null && (bool)ViewBag.IsOwner;
+}
+
+<div class="container mt-4 mb-5" dir="rtl">
+
+    <div class="mb-4">
+        <h2 class="mb-1">آلبوم سفر</h2>
+        <p class="text-muted mb-0">سفر: @ViewBag.TripTitle</p>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" style="white-space:pre-line;">@TempData["Error"]</div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="mb-3">افزودن عکس</h5>
+
+            <form asp-controller="TripPhotos"
+                  asp-action="Upload"
+                  asp-route-tripId="@tripId"
+                  method="post"
+                  enctype="multipart/form-data"
+                  id="uploadForm">
+
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label for="files" class="form-label">انتخاب عکس‌ها</label>
+                    <input type="file"
+                           id="files"
+                           name="files"
+                           class="form-control"
+                           accept=".jpg,.jpeg,.png,.webp"
+                           multiple
+                           required />
+                    <div class="form-text">
+                        فرمت‌های مجاز: JPG، PNG، WEBP — حداکثر ۵ مگابایت برای هر عکس و ۱۰ عکس در هر بار.
+                    </div>
+                    <div id="fileError" class="text-danger small mt-1"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="caption" class="form-label">توضیح (اختیاری)</label>
+                    <input type="text"
+                           id="caption"
+                           name="caption"
+                           class="form-control"
+                           maxlength="500"
+                           placeholder="مثلاً: غروب کنار دریا" />
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="uploadButton">
+                    آپلود
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">
+            هنوز عکسی در آلبوم این سفر ثبت نشده است.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var photo in Model)
+            {
+                var imageUrl = Url.Action("Image", "TripPhotos", new { id = photo.Id });
+                var uploaderName = photo.UploadedBy?.FullName
+                ?? photo.UploadedBy?.Email
+                ?? "نامشخص";
+                bool canDelete = isOwner || photo.UserId == currentUserId;
+
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="card h-100 shadow-sm">
+
+                        <a href="#"
+                           class="photo-link"
+                           data-src="@imageUrl"
+                           data-caption="@photo.Caption"
+                           data-bs-toggle="modal"
+                           data-bs-target="#photoModal">
+                            <img src="@imageUrl"
+                                 class="card-img-top"
+                                 loading="lazy"
+                                 style="height:200px;object-fit:cover;"
+                                 alt="@(photo.Caption ?? photo.OriginalFileName)" />
+                        </a>
+
+                        <div class="card-body p-2">
+                            @if (!string.IsNullOrWhiteSpace(photo.Caption))
+                            {
+                                <p class="mb-1 small">@photo.Caption</p>
+                            }
+
+                            <div class="text-muted small">
+                                @uploaderName · @photo.UploadedAt.ToLocalTime().ToString("yyyy/MM/dd")
+                            </div>
+
+                            @if (canDelete)
+                            {
+                                <form asp-controller="TripPhotos"
+                                      asp-action="Delete"
+                                      asp-route-id="@photo.Id"
+                                      method="post"
+                                      class="mt-2"
+                                      onsubmit="return confirm('آیا از حذف این عکس مطمئنی؟');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        حذف
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="mt-4">
+        <a asp-controller="Trips"
+           asp-action="Details"
+           asp-route-id="@tripId"
+           class="btn btn-outline-secondary">
+            بازگشت به جزئیات سفر
+        </a>
+    </div>
+</div>
+
+<!-- نمایش بزرگ عکس -->
+<div class="modal fade" id="photoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-2">
+                <img id="photoModalImage" src="" alt="" class="img-fluid rounded" />
+                <p id="photoModalCaption" class="mt-2 mb-0"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const maxSize = 5 * 1024 * 1024;
+            const maxFiles = 10;
+
+            const input = document.getElementById("files");
+            const errorBox = document.getElementById("fileError");
+            const button = document.getElementById("uploadButton");
+            const form = document.getElementById("uploadForm");
+
+            // بررسی سمت کلاینت (بررسی اصلی در سرور انجام می‌شود)
+            input.addEventListener("change", function () {
+                errorBox.textContent = "";
+                button.disabled = false;
+
+                if (input.files.length > maxFiles) {
+                    errorBox.textContent = "حداکثر ۱۰ عکس در هر بار مجاز است.";
+                    button.disabled = true;
+                    return;
+                }
+
+                for (const file of input.files) {
+                    if (file.size > maxSize) {
+                        errorBox.textContent =
+                            "حجم «" + file.name + "» بیشتر از ۵ مگابایت است.";
+                        button.disabled = true;
+                        return;
+                    }
+                }
+            });
+
+            form.addEventListener("submit", function () {
+                button.disabled = true;
+                button.textContent = "در حال آپلود...";
+            });
+
+            // پر کردن مودال با عکس انتخاب‌شده
+            const modal = document.getElementById("photoModal");
+            modal.addEventListener("show.bs.modal", function (event) {
+                const trigger = event.relatedTarget;
+                document.getElementById("photoModalImage").src =
+                    trigger.getAttribute("data-src");
+                document.getElementById("photoModalCaption").textContent =
+                    trigger.getAttribute("data-caption") || "";
+            });
+
+            modal.addEventListener("hidden.bs.modal", function () {
+                document.getElementById("photoModalImage").src = "";
+            });
+        });
+    </script>
+}

@@ -1,0 +1,86 @@
+﻿@model TripMate.Models.DestinationOption
+
+@{
+    ViewData["Title"] = "افزودن مقصد پیشنهادی";
+    int tripId = (int)ViewBag.TripId;
+    string tripTitle = ViewBag.TripTitle;
+}
+
+<div class="container mt-4 mb-5" dir="rtl">
+
+    <h2 class="mb-2">افزودن مقصد پیشنهادی</h2>
+
+    <p class="text-muted mb-4">
+        سفر: @tripTitle
+    </p>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            <form asp-controller="DestinationPolls"
+                  asp-action="Create"
+                  asp-route-tripId="@tripId"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div asp-validation-summary="All"
+                         class="alert alert-danger"
+                         role="alert">
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">
+                        نام مقصد
+                    </label>
+
+                    <input asp-for="Name"
+                           class="form-control"
+                           maxlength="150"
+                           placeholder="مثلاً رامسر، ماسال یا اردبیل" />
+
+                    <span asp-validation-for="Name"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label">
+                        توضیحات مقصد
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="4"
+                              maxlength="1000"
+                              placeholder="توضیحات اختیاری درباره مقصد و جاذبه‌های آن"></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="submit" class="btn btn-primary">
+                        ثبت مقصد
+                    </button>
+
+                    <a asp-controller="DestinationPolls"
+                       asp-action="Index"
+                       asp-route-tripId="@tripId"
+                       class="btn btn-outline-secondary">
+                        بازگشت به نظرسنجی
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

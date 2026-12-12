@@ -1,0 +1,83 @@
+﻿@model IEnumerable<TripMate.Models.Trip>
+
+@{
+    ViewData["Title"] = "سفرهای من";
+    string currentUserId = ViewBag.CurrentUserId as string ?? "";
+}
+
+<div class="container mt-5" dir="rtl">
+    <h2>سفرهای من و سفرهای دعوت‌شده</h2>
+
+    <p>
+        <a asp-controller="Trips"
+           asp-action="Create"
+           class="btn btn-primary">
+            ثبت سفر جدید
+        </a>
+    </p>
+
+    @if (!Model.Any())
+    {
+        <p>هنوز سفری ثبت نشده است.</p>
+    }
+    else
+    {
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>نام سفر</th>
+                    <th>مقصد</th>
+                    <th>تاریخ شروع</th>
+                    <th>تاریخ پایان</th>
+                    <th>عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var trip in Model)
+                {
+                    bool isOwner = trip.OwnerId == currentUserId;
+
+                    <tr>
+                        <td>@trip.Title</td>
+                        <td>@trip.Destination</td>
+                        <td>@trip.StartDate.ToString("yyyy-MM-dd")</td>
+                        <td>@trip.EndDate.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            @if (isOwner)
+                            {
+                                <a asp-controller="Trips"
+                                   asp-action="Edit"
+                                   asp-route-id="@trip.Id"
+                                   class="btn btn-warning btn-sm">
+                                    ویرایش
+                                </a>
+
+                                <form asp-controller="Trips"
+                                      asp-action="Delete"
+                                      asp-route-id="@trip.Id"
+                                      method="post"
+                                      style="display:inline"
+                                      onsubmit="return confirm('آیا از حذف این سفر مطمئن هستید؟');">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <button type="submit"
+                                            class="btn btn-danger btn-sm">
+                                        حذف
+                                    </button>
+                                </form>
+                            }
+
+                            <a asp-controller="Trips"
+                               asp-action="Details"
+                               asp-route-id="@trip.Id"
+                               class="btn btn-info btn-sm">
+                                جزئیات
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

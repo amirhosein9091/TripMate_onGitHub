@@ -1,0 +1,56 @@
+﻿@{
+    ViewData["Title"] = "دعوت عضو به سفر";
+}
+
+<div class="container mt-5 mb-5" dir="rtl">
+    <h2>دعوت عضو به سفر: @ViewBag.TripTitle</h2>
+
+    <p class="text-muted">
+        ایمیل کاربری را وارد کن که قبلاً در TripMate ثبت‌نام کرده است.
+        کاربر پس از قبول دعوت‌نامه به اعضای سفر اضافه می‌شود.
+    </p>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    <form asp-controller="TripInvitations"
+          asp-action="Send"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <input type="hidden"
+               name="tripId"
+               value="@ViewBag.TripId" />
+
+        <div class="mb-3">
+            <label for="email" class="form-label">
+                ایمیل کاربر
+            </label>
+
+            <input type="email"
+                   id="email"
+                   name="email"
+                   class="form-control"
+                   maxlength="256"
+                   placeholder="example@email.com"
+                   autocomplete="email"
+                   required />
+        </div>
+
+        <button type="submit" class="btn btn-success">
+            ارسال دعوت‌نامه
+        </button>
+
+        <a asp-controller="Trips"
+           asp-action="Details"
+           asp-route-id="@ViewBag.TripId"
+           class="btn btn-secondary">
+            بازگشت
+        </a>
+    </form>
+</div>

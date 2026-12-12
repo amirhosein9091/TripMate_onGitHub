@@ -1,0 +1,144 @@
+﻿@model List<TripMate.Models.TripExpense>
+
+@{
+    ViewData["Title"] = "هزینه‌های سفر";
+    decimal totalAmount = Model.Sum(e => e.Amount);
+    bool isOwner = ViewBag.IsOwner is bool owner && owner;
+}
+
+<div class="container mt-4 mb-5" dir="rtl">
+    <h2>هزینه‌های سفر: @ViewBag.TripTitle</h2>
+
+    <div class="card my-4">
+        <div class="card-body">
+            <h5>مجموع هزینه‌ها</h5>
+            <h3 class="text-primary">
+                @AmountFormatter.Format(totalAmount) تومان
+            </h3>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>فهرست هزینه‌ها</h4>
+
+        <a asp-controller="Expenses"
+           asp-action="Create"
+           asp-route-tripId="@ViewBag.TripId"
+           class="btn btn-success">
+            ثبت هزینه جدید
+        </a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">
+            هنوز هزینه‌ای برای این سفر ثبت نشده است.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>عنوان</th>
+                        <th>مبلغ</th>
+                        <th>پرداخت‌کننده</th>
+                        <th>تاریخ</th>
+                        <th>روش تقسیم</th>
+                        <th>سهم اعضا</th>
+
+                        @if (isOwner)
+                        {
+                            <th>عملیات</th>
+                        }
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var expense in Model)
+                    {
+                        <tr>
+                            <td>@expense.Title</td>
+
+                            <td>
+                                @AmountFormatter.Format(expense.Amount) تومان
+                            </td>
+
+                            <td>
+                                @(expense.PaidByUser?.FullName
+                                                        ?? expense.PaidByUser?.Email
+                                                        ?? "نامشخص")
+                                                                </td>
+
+                            <td>
+                                @expense.ExpenseDate.ToString("yyyy-MM-dd")
+                            </td>
+
+                            <td>
+                                @(expense.SplitMethod ==
+                                                        TripMate.Models.ExpenseSplitMethod.Equal
+                                                        ? "مساوی"
+                                                        : "دلخواه")
+                    </td>
+
+                            <td>
+                                <details>
+                                    <summary>مشاهده سهم‌ها</summary>
+
+                                    <ul class="mt-2">
+                                @foreach (var share in expense.Shares)
+                                        {
+                                            <li>
+                                                @(share.User?.FullName
+                                                                                    ?? share.User?.Email
+                                                                                    ?? "کاربر")
+                                    :
+                                    @AmountFormatter.Format(share.Amount) تومان
+                                </li>
+                                                                }
+                                    </ul>
+                                </details>
+                            </td>
+
+                            @if (isOwner)
+                            {
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a asp-controller="Expenses"
+                                           asp-action="Edit"
+                                           asp-route-id="@expense.Id"
+                                           class="btn btn-warning btn-sm">
+                                            ویرایش
+                                        </a>
+
+                                        <form asp-controller="Expenses"
+                                              asp-action="Delete"
+                                              asp-route-id="@expense.Id"
+                                              method="post"
+                                              onsubmit="return confirm('آیا از حذف این هزینه مطمئن هستید؟ این عملیات قابل بازگشت نیست.');">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <button type="submit"
+                                                    class="btn btn-danger btn-sm">
+                                                حذف
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <a asp-controller="Trips"
+       asp-action="Details"
+       asp-route-id="@ViewBag.TripId"
+       class="btn btn-secondary">
+        بازگشت به جزئیات سفر
+    </a>
+</div>

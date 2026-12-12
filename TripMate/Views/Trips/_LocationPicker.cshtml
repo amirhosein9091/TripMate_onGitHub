@@ -1,0 +1,41 @@
+﻿@model TripMate.Models.Trip
+
+<div class="mb-3" id="locationPicker">
+    <label class="form-label fw-bold">مبدأ و مقصد روی نقشه</label>
+    <p class="text-muted small">
+        اول مبدأ را مشخص کن، بعد به مرحله «مقصد» برو. هر مرحله را با جست‌وجو یا کلیک روی نقشه انجام بده.
+    </p>
+
+    <div class="btn-group w-100 mb-3" role="group">
+        <input type="radio" class="btn-check" name="pickTarget" id="pickOrigin" value="origin" checked />
+        <label class="btn btn-outline-primary" for="pickOrigin">۱. انتخاب مبدأ</label>
+
+        <input type="radio" class="btn-check" name="pickTarget" id="pickDestination" value="destination" />
+        <label class="btn btn-outline-danger" for="pickDestination">۲. انتخاب مقصد</label>
+    </div>
+
+    <div class="input-group mb-2">
+        <input type="text" id="placeSearch" class="form-control" maxlength="150"
+               placeholder="مثلاً اراک، یا چابهار" />
+        <button type="button" id="placeSearchButton" class="btn btn-outline-primary">جست‌وجو</button>
+    </div>
+    <div id="placeSearchStatus" class="small text-muted mb-2" role="status"></div>
+    <div id="placeSearchResults" class="list-group mb-3"></div>
+
+    <div id="locationMap" style="height:420px;width:100%;border-radius:10px;border:1px solid #ddd;"></div>
+
+    <div class="alert alert-info mt-3 mb-2">
+        <div><strong class="text-primary">مبدأ:</strong> <span id="originStatus">هنوز انتخاب نشده.</span></div>
+        <div><strong class="text-danger">مقصد:</strong> <span id="destinationStatus">هنوز انتخاب نشده.</span></div>
+    </div>
+
+    <input asp-for="Origin" type="hidden" />
+    <input asp-for="OriginLatitude" type="hidden" />
+    <input asp-for="OriginLongitude" type="hidden" />
+    <input asp-for="DestinationLatitude" type="hidden" />
+    <input asp-for="DestinationLongitude" type="hidden" />
+
+    <span asp-validation-for="OriginLatitude" class="text-danger d-block"></span>
+    <span asp-validation-for="DestinationLatitude" class="text-danger d-block"></span>
+    <div id="locationError" class="text-danger mt-2" style="display:none;"></div>
+</div>

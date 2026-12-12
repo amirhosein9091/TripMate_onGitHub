@@ -1,0 +1,48 @@
+﻿@model TripMate.Controllers.LoginViewModel
+
+@{
+    ViewData["Title"] = "ورود";
+}
+
+<div class="container mt-5" dir="rtl" style="max-width: 500px;">
+    <h2 class="mb-4">ورود به TripMate</h2>
+
+    <form asp-action="Login" method="post">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label">ایمیل</label>
+            <input asp-for="Email" type="email" class="form-control" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label">رمز عبور</label>
+            <input asp-for="Password" type="password" class="form-control" />
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+
+        <div class="form-check mb-3">
+            <input asp-for="RememberMe" class="form-check-input" />
+            <label asp-for="RememberMe" class="form-check-label">
+                مرا به خاطر بسپار
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-success w-100">
+            ورود
+        </button>
+    </form>
+
+    <p class="mt-3">
+        حساب نداری؟
+        <a asp-action="Register">ثبت‌نام کن</a>
+    </p>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

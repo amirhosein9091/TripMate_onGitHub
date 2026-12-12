@@ -1,0 +1,116 @@
+﻿@model List<TripMate.Models.TripInvitation>
+
+@{
+    ViewData["Title"] = "دعوت‌نامه‌های من";
+}
+
+<div class="container mt-4 mb-5" dir="rtl">
+
+    <h2 class="mb-4">دعوت‌نامه‌های دریافتی</h2>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info">
+            در حال حاضر دعوت‌نامه جدیدی ندارید.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var invitation in Model)
+            {
+                <div class="col-12 col-md-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+
+                            <h5 class="card-title">
+                                @invitation.Trip.Title
+                            </h5>
+
+                            <p class="mb-2">
+                                <strong>مقصد:</strong>
+                                @invitation.Trip.Destination
+                            </p>
+
+                            <p class="mb-2">
+                                <strong>دعوت‌کننده:</strong>
+                                @(invitation.InvitedByUser.UserName
+                                                        ?? invitation.InvitedByUser.Email
+                                                        ?? "کاربر TripMate")
+                    </p>
+
+                            <p class="text-muted small">
+                                تاریخ ارسال:
+                                @invitation.CreatedAt
+                                .ToLocalTime()
+                                .ToString("yyyy/MM/dd HH:mm")
+                            </p>
+
+                            <span class="badge bg-warning text-dark">
+                                در انتظار پاسخ
+                            </span>
+
+                            <div class="d-flex gap-2 mt-3">
+
+                                <form asp-controller="TripInvitations"
+                                      asp-action="Respond"
+                                      method="post">
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="id"
+                                           value="@invitation.Id" />
+
+                                    <input type="hidden"
+                                           name="response"
+                                           value="Accept" />
+
+                                    <button type="submit"
+                                            class="btn btn-success">
+                                        قبول دعوت
+                                    </button>
+                                </form>
+
+                                <form asp-controller="TripInvitations"
+                                      asp-action="Respond"
+                                      method="post">
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="id"
+                                           value="@invitation.Id" />
+
+                                    <input type="hidden"
+                                           name="response"
+                                           value="Reject" />
+
+                                    <button type="submit"
+                                            class="btn btn-outline-danger">
+                                        رد دعوت
+                                    </button>
+                                </form>
+
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+                }
+        </div>
+    }
+
+</div>

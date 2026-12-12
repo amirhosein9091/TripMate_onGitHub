@@ -1,0 +1,288 @@
+﻿@model TripMate.ViewModels.ExpenseCreateViewModel
+@using TripMate.Models
+
+@{
+    ViewData["Title"] = "ثبت هزینه سفر";
+}
+
+<div class="container mt-4 mb-5" dir="rtl">
+
+    <h2 class="mb-2">ثبت هزینه سفر</h2>
+    <p class="text-muted">
+        اطلاعات هزینه و نحوه تقسیم آن را وارد کن.
+    </p>
+
+    @if (ViewBag.DebugError != null)
+    {
+        <div class="alert alert-danger">
+            @ViewBag.DebugError
+        </div>
+    }
+
+    <form asp-controller="Expenses"
+          asp-action="Create"
+          method="post"
+          id="expenseForm">
+
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" asp-for="TripId" />
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger mb-3" role="alert">
+                <strong>ثبت هزینه انجام نشد. لطفاً خطاهای زیر را بررسی کن:</strong>
+                <ul class="mb-0 mt-2">
+                    @foreach (var entry in ViewData.ModelState)
+                    {
+                        foreach (var error in entry.Value.Errors)
+                        {
+                            <li>
+                                @(string.IsNullOrWhiteSpace(error.ErrorMessage)
+                                                    ? "یکی از اطلاعات واردشده معتبر نیست."
+                                                    : error.ErrorMessage)
+                </li>
+                                }
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="card mb-4">
+            <div class="card-header">
+                اطلاعات هزینه
+            </div>
+
+            <div class="card-body">
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label">عنوان هزینه</label>
+                    <input asp-for="Title"
+                           class="form-control"
+                           placeholder="مثلاً هزینه اقامت" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Amount" class="form-label">مبلغ کل (تومان)</label>
+                    <input asp-for="Amount"
+                           type="number"
+                           min="0.01"
+                           step="0.01"
+                           class="form-control"
+                           id="amountInput" />
+                    <span asp-validation-for="Amount" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ExpenseDate" class="form-label">تاریخ هزینه</label>
+                    <input asp-for="ExpenseDate" type="date" class="form-control" />
+                    <span asp-validation-for="ExpenseDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label">توضیحات</label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="PaidByUserId" class="form-label">پرداخت‌کننده</label>
+                    <select asp-for="PaidByUserId" class="form-select">
+                        @foreach (var person in Model.Participants)
+                        {
+                            <option value="@person.UserId">@person.FullName</option>
+                        }
+                    </select>
+                    <span asp-validation-for="PaidByUserId" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">نحوه تقسیم هزینه</div>
+
+            <div class="card-body">
+                <div class="mb-3">
+                    <label asp-for="SplitMethod" class="form-label">روش تقسیم</label>
+                    <select asp-for="SplitMethod"
+                            asp-items="Html.GetEnumSelectList<ExpenseSplitMethod>()"
+                            class="form-select"
+                            id="splitMethod">
+                    </select>
+                    <span asp-validation-for="SplitMethod" class="text-danger"></span>
+                </div>
+
+                <p class="text-muted">
+                    افراد انتخاب‌شده در تقسیم هزینه شرکت می‌کنند.
+                </p>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead>
+                            <tr>
+                                <th>انتخاب</th>
+                                <th>نام عضو</th>
+                                <th>سهم (تومان)</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @for (int i = 0; i < Model.Participants.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        <input asp-for="Participants[i].IsSelected"
+                                               class="form-check-input participant-checkbox" />
+                                        <input type="hidden" asp-for="Participants[i].UserId" />
+                                        <input type="hidden" asp-for="Participants[i].FullName" />
+                                    </td>
+
+                                    <td>@Model.Participants[i].FullName</td>
+
+                                    <td>
+                                        <input asp-for="Participants[i].ShareAmount"
+                                               type="number"
+                                               min="0"
+                                               step="0.01"
+                                               class="form-control share-input" />
+                                        <span asp-validation-for="Participants[i].ShareAmount"
+                                              class="text-danger"></span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="equalInfo" class="alert alert-info">
+                    مبلغ کل بین افراد انتخاب‌شده به‌طور مساوی تقسیم می‌شود.
+                </div>
+
+                <div id="customInfo" class="alert alert-secondary">
+                    در روش دلخواه، سهم هر عضو را وارد کن.
+                    مجموع سهم‌ها باید برابر مبلغ کل باشد.
+                </div>
+
+                <p id="shareSummary" class="fw-bold" aria-live="polite"></p>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitButton">
+            ثبت هزینه
+        </button>
+
+        <a asp-controller="Trips"
+           asp-action="Details"
+           asp-route-id="@Model.TripId"
+           class="btn btn-secondary">
+            انصراف
+        </a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("expenseForm");
+            const splitMethod = document.getElementById("splitMethod");
+            const amountInput = document.getElementById("amountInput");
+            const equalInfo = document.getElementById("equalInfo");
+            const customInfo = document.getElementById("customInfo");
+            const shareSummary = document.getElementById("shareSummary");
+
+            const checkboxes = Array.from(
+                document.querySelectorAll(".participant-checkbox")
+            );
+
+            const shareInputs = Array.from(
+                document.querySelectorAll(".share-input")
+            );
+
+            function formatAmount(value) {
+                return (Number(value) || 0).toLocaleString("en-US", {
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function updateForm() {
+                const isEqual = splitMethod.value === "0";
+
+                equalInfo.style.display = isEqual ? "block" : "none";
+                customInfo.style.display = isEqual ? "none" : "block";
+
+                shareInputs.forEach((input, index) => {
+                    input.disabled = isEqual || !checkboxes[index].checked;
+                });
+
+                const selectedIndexes = checkboxes
+                    .map((checkbox, index) => checkbox.checked ? index : -1)
+                    .filter(index => index !== -1);
+
+                const selectedCount = selectedIndexes.length;
+                const amount = Number(amountInput.value) || 0;
+
+                if (selectedCount === 0) {
+                    shareSummary.textContent =
+                        "حداقل یک نفر را برای تقسیم هزینه انتخاب کن.";
+                    return;
+                }
+
+                if (isEqual) {
+                    const share = amount / selectedCount;
+
+                    shareSummary.textContent =
+                        "سهم تقریبی هر نفر: " +
+                        formatAmount(share) +
+                        " تومان";
+                } else {
+                    const total = selectedIndexes.reduce(
+                        (sum, index) =>
+                            sum + (Number(shareInputs[index].value) || 0),
+                        0
+                    );
+
+                    const difference =
+                        Math.round((total - amount) * 100) / 100;
+
+                    let status = "";
+
+                    if (Math.abs(difference) < 0.01) {
+                        status = " — مجموع سهم‌ها برابر مبلغ کل است.";
+                    } else if (difference > 0) {
+                        status = " — مجموع سهم‌ها بیشتر از مبلغ کل است.";
+                    } else {
+                        status = " — مجموع سهم‌ها کمتر از مبلغ کل است.";
+                    }
+
+                    shareSummary.textContent =
+                        "مجموع سهم‌ها: " + formatAmount(total) +
+                        " تومان | مبلغ کل: " + formatAmount(amount) +
+                        " تومان" + status;
+                }
+            }
+
+            splitMethod.addEventListener("change", updateForm);
+            amountInput.addEventListener("input", updateForm);
+
+            checkboxes.forEach(checkbox =>
+                checkbox.addEventListener("change", updateForm)
+            );
+
+            shareInputs.forEach(input =>
+                input.addEventListener("input", updateForm)
+            );
+
+            form.addEventListener("submit", function () {
+                if (splitMethod.value === "0") {
+                    shareInputs.forEach(input => {
+                        input.disabled = false;
+                    });
+                }
+            });
+
+            updateForm();
+        });
+    </script>
+}

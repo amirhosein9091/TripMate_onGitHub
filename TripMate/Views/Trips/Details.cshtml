@@ -1,0 +1,308 @@
+﻿@model TripMate.Models.Trip
+@using TripMate.Models
+
+@{
+    ViewData["Title"] = "جزئیات سفر";
+
+    var members = ViewBag.Members as List<TripMember>
+                  ?? new List<TripMember>();
+
+    bool isOwner = ViewBag.IsOwner != null && (bool)ViewBag.IsOwner;
+
+    bool hasOriginCoordinates =
+        Model.OriginLatitude.HasValue &&
+        Model.OriginLongitude.HasValue;
+}
+
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<div class="container mt-5 mb-5" dir="rtl">
+    <h2>@Model.Title</h2>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">اطلاعات سفر</h5>
+        </div>
+
+
+        <div class="card-body">
+            <p>
+                <strong>مقصد نهایی:</strong>
+                @Model.Destination
+            </p>
+
+            <p>
+                <strong>توضیحات:</strong>
+                @(Model.Description ?? "بدون توضیحات")
+            </p>
+
+            <p>
+                <strong>تاریخ شروع:</strong>
+                @Model.StartDate.ToString("yyyy-MM-dd")
+            </p>
+
+            <p>
+                <strong>تاریخ پایان:</strong>
+                @Model.EndDate.ToString("yyyy-MM-dd")
+            </p>
+
+            <hr />
+
+            <h5 class="mb-3">مبدأ سفر</h5>
+
+            @if (hasOriginCoordinates)
+            {
+                <p>
+                    <strong>نام مبدأ:</strong>
+                    @(string.IsNullOrWhiteSpace(Model.Origin)
+                                    ? "نام مکان مشخص نشده"
+                                    : Model.Origin)
+            </p>
+
+                <p>
+                    <strong>عرض جغرافیایی:</strong>
+                    @Model.OriginLatitude.Value.ToString("F7")
+                </p>
+
+                <p>
+                    <strong>طول جغرافیایی:</strong>
+                    @Model.OriginLongitude.Value.ToString("F7")
+                </p>
+
+                <div id="originDetailsMap"
+                     style="height:350px;width:100%;border-radius:10px;border:1px solid #ddd;">
+                </div>
+
+                <p class="text-muted small mt-2 mb-0">
+                    نشانگر قرمز موقعیت مبدأ انتخاب‌شده را مشخص می‌کند.
+                </p>
+                        }
+            else
+            {
+                <p class="text-muted">
+                    هنوز مبدأیی روی نقشه انتخاب نشده است.
+                </p>
+            }
+
+            @if (isOwner)
+            {
+                <a asp-controller="Trips"
+                   asp-action="Edit"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-outline-primary mt-3">
+                    ویرایش سفر و مبدأ
+                </a>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">مالک سفر</h5>
+        </div>
+        <div class="card-body">
+            <p>
+                <strong>نام:</strong>
+                @(Model.Owner?.FullName ?? "نامشخص")
+            </p>
+            <p class="mb-0">
+                <strong>ایمیل:</strong>
+                @(Model.Owner?.Email ?? "نامشخص")
+            </p>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h4>اعضای سفر</h4>
+
+        @if (isOwner)
+        {
+            <div class="d-flex flex-wrap gap-2">
+
+                <a asp-controller="TripMembers"
+                   asp-action="Create"
+                   asp-route-tripId="@Model.Id"
+                   class="btn btn-primary">
+                    دعوت عضو
+                </a>
+
+                <a asp-controller="TripInvitations"
+                   asp-action="Sent"
+                   asp-route-tripId="@Model.Id"
+                   class="btn btn-outline-info">
+                    وضعیت دعوت‌نامه‌ها
+                </a>
+
+            </div>
+        }
+    </div>
+
+    @if (members.Count == 0)
+    {
+        <p>هنوز عضوی به این سفر اضافه نشده است.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>نام عضو</th>
+                        <th>ایمیل</th>
+                        <th>نقش</th>
+                        <th>زمان عضویت</th>
+                        @if (isOwner)
+                        {
+                            <th>عملیات</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var member in members)
+                    {
+                        <tr>
+                            <td>@member.FullName</td>
+                            <td>@(member.User?.Email ?? "نامشخص")</td>
+                            <td>@(string.IsNullOrWhiteSpace(member.Role) ? "عضو" : member.Role)</td>
+                            <td>@member.JoinedAt.ToString("yyyy-MM-dd")</td>
+
+                            @if (isOwner)
+                            {
+                                <td>
+                                    <form asp-controller="TripMembers"
+                                          asp-action="Delete"
+                                          asp-route-id="@member.Id"
+                                          method="post"
+                                          onsubmit="return confirm('آیا از حذف این عضو از سفر مطمئن هستید؟');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-danger btn-sm">
+                                            حذف عضو
+                                        </button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="d-flex gap-2 mt-4 flex-wrap">
+        <a asp-controller="Trips"
+           asp-action="Index"
+           class="btn btn-secondary">
+            بازگشت به سفرها
+        </a>
+
+        <a asp-controller="Expenses"
+           asp-action="Create"
+           asp-route-tripId="@Model.Id"
+           class="btn btn-success">
+            ثبت هزینه جدید
+        </a>
+
+        <a asp-controller="Expenses"
+           asp-action="Index"
+           asp-route-tripId="@Model.Id"
+           class="btn btn-info">
+            مشاهده هزینه‌های سفر
+        </a>
+        <a asp-controller="TripRoutePoints"
+           asp-action="Index"
+           asp-route-tripId="@Model.Id"
+           class="btn btn-outline-primary">
+            مسیر و خط زمانی سفر
+        </a>
+
+        <a asp-controller="Expenses"
+           asp-action="Balances"
+           asp-route-tripId="@Model.Id"
+           class="btn btn-warning">
+            حساب اعضای سفر
+        </a>
+
+        <a asp-controller="Expenses"
+           asp-action="Settlements"
+           asp-route-tripId="@Model.Id"
+           class="btn btn-dark">
+            پیشنهاد تسویه‌حساب
+        </a>
+
+        <a asp-controller="PackingItems"
+           asp-action="Index"
+           asp-route-tripId="@Model.Id"
+           class="btn btn-primary">
+            وسایل سفر
+        </a>
+
+        <a asp-controller="DestinationPolls"
+           asp-action="Index"
+           asp-route-tripId="@Model.Id"
+           class="btn btn-outline-primary">
+            نظرسنجی مقصد
+        </a>
+        <a asp-controller="TripPhotos"
+           asp-action="Index"
+           asp-route-tripId="@Model.Id"
+           class="btn btn-outline-success">
+            آلبوم سفر
+        </a>
+
+        @if (!isOwner)
+        {
+            <form asp-controller="TripMembers"
+                  asp-action="Leave"
+                  asp-route-tripId="@Model.Id"
+                  method="post"
+                  onsubmit="return confirm('آیا مطمئنی که می‌خواهی از این سفر خارج شوی؟');">
+
+                @Html.AntiForgeryToken()
+
+                <button type="submit" class="btn btn-warning">
+                    خروج از سفر
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    @if (hasOriginCoordinates)
+    {
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const latitude = @Model.OriginLatitude.Value.ToString(
+                                System.Globalization.CultureInfo.InvariantCulture);
+
+        const longitude = @Model.OriginLongitude.Value.ToString(
+                        System.Globalization.CultureInfo.InvariantCulture);
+
+        const map = L.map("originDetailsMap").setView(
+            [latitude, longitude],
+            12
+        );
+
+                L.tileLayer(
+                    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                    {
+                        maxZoom: 19,
+                        attribution: "&copy; OpenStreetMap contributors"
+                    }
+                ).addTo(map);
+
+                L.marker([latitude, longitude])
+                    .addTo(map)
+                    .bindPopup("مبدأ سفر")
+                    .openPopup();
+
+                setTimeout(function () {
+                    map.invalidateSize();
+                }, 200);
+            });
+        </script>
+    }
+}

@@ -1,0 +1,232 @@
+﻿@model List<TripMate.Models.TripRoutePoint>
+@using System.Text.Json
+@using TripMate.Models
+
+@{
+    ViewData["Title"] = "مسیر و خط زمانی سفر";
+
+    var points = (Model ?? new List<TripRoutePoint>())
+        .OrderBy(p => p.Order).ThenBy(p => p.VisitDateTime).ToList();
+
+    string originName = (ViewBag.Origin as string) ?? "";
+    string destinationName = (ViewBag.Destination as string) ?? "";
+    decimal? originLat = ViewBag.OriginLatitude;
+    decimal? originLng = ViewBag.OriginLongitude;
+    decimal? destLat = ViewBag.DestinationLatitude;
+    decimal? destLng = ViewBag.DestinationLongitude;
+    bool isOwner = ViewBag.IsOwner == true;
+    int tripId = ViewBag.TripId;
+
+    bool hasOrigin = originLat.HasValue && originLng.HasValue;
+    bool hasDestination = destLat.HasValue && destLng.HasValue;
+
+    var mappedPoints = points
+        .Where(p => p.Latitude.HasValue && p.Longitude.HasValue).ToList();
+
+    bool showMap = hasOrigin || hasDestination || mappedPoints.Count > 0;
+
+    var config = new
+    {
+        tripId,
+        addSuggestedUrl = Url.Action("AddSuggested", "TripRoutePoints"),
+        deleteUrl = Url.Action("Delete", "TripRoutePoints"),
+        origin = hasOrigin
+            ? new
+            {
+                name = string.IsNullOrWhiteSpace(originName) ? "مبدأ سفر" : originName,
+                latitude = originLat!.Value,
+                longitude = originLng!.Value
+            }
+            : null,
+        destination = hasDestination
+            ? new
+            {
+                name = string.IsNullOrWhiteSpace(destinationName) ? "مقصد سفر" : destinationName,
+                latitude = destLat!.Value,
+                longitude = destLng!.Value
+            }
+            : null,
+        points = mappedPoints.Select(p => new
+        {
+            id = p.Id,
+            name = p.Name,
+            description = p.Description ?? "",
+            date = p.VisitDateTime.ToString("yyyy/MM/dd - HH:mm"),
+            latitude = p.Latitude!.Value,
+            longitude = p.Longitude!.Value
+        }).ToList()
+    };
+}
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<div class="container mt-4 mb-5" dir="rtl">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="mb-2">مسیر و خط زمانی سفر</h2>
+            <p class="text-muted mb-0">سفر: @ViewBag.TripTitle</p>
+        </div>
+
+        <a asp-controller="TripRoutePoints" asp-action="Create" asp-route-tripId="@tripId"
+           class="btn btn-primary">+ افزودن نقطه مسیر</a>
+    </div>
+
+    @if (!hasOrigin || !hasDestination)
+    {
+        <div class="alert alert-warning">
+            مختصات @(!hasOrigin && !hasDestination ? "مبدأ و مقصد" : !hasOrigin ? "مبدأ" : "مقصد")
+            این سفر ثبت نشده است و مسیر کامل محاسبه نمی‌شود.
+            @if (isOwner)
+            {
+                <a asp-controller="Trips" asp-action="Edit" asp-route-id="@tripId">ویرایش سفر</a>
+            }
+            else
+            {
+                <span>مالک سفر باید آن را در ویرایش سفر مشخص کند.</span>
+            }
+        </div>
+    }
+
+    @if (showMap)
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="mb-3">نقشه مسیر سفر</h5>
+
+                <div class="mb-3">
+                    <label for="mapPlaceSearch" class="form-label">جست‌وجوی شهر یا مکان روی نقشه</label>
+                    <div class="input-group">
+                        <input type="text" id="mapPlaceSearch" class="form-control" maxlength="150"
+                               placeholder="مثلاً اصفهان، میدان نقش جهان" />
+                        <button type="button" id="mapPlaceSearchButton" class="btn btn-outline-primary">جست‌وجو</button>
+                    </div>
+                    <div id="mapSearchStatus" class="small text-muted mt-2" role="status"></div>
+                    <div id="mapSearchResults" class="list-group mt-2"></div>
+                </div>
+
+                <div id="tripRouteMap" style="height:400px;width:100%;border-radius:10px;"></div>
+
+                <div id="routeSummary" class="alert alert-primary mt-3 mb-0" style="display:none;">
+                    <h5 class="mb-3">خلاصه مسیر سفر</h5>
+                    <div class="d-flex flex-wrap gap-4 mb-3">
+                        <div><strong>مسافت کل:</strong> <span id="routeDistance">-</span></div>
+                        <div><strong>زمان تقریبی رانندگی:</strong> <span id="routeDuration">-</span></div>
+                    </div>
+                    <hr />
+                    <h6 class="mb-3">مسافت و زمان هر بخش</h6>
+                    <div id="routeLegs"></div>
+                </div>
+
+                <p class="text-muted small mt-2 mb-0">
+                    برای دیدن جزئیات هر نقطه روی نشانگرش کلیک کن. جست‌وجو فقط مکان را روی نقشه نشان می‌دهد
+                    و نقطه‌ای به سفر اضافه نمی‌کند.
+                </p>
+            </div>
+        </div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="mb-3">خط زمانی سفر</h5>
+
+            <div id="timelineStops" class="position-relative me-2"
+                 style="border-right:3px solid #0d6efd;padding-right:25px;">
+
+                @if (hasOrigin)
+                {
+                    <div class="position-relative mb-4" data-stop-key="origin">
+                        <span class="position-absolute rounded-circle bg-primary"
+                              style="width:15px;height:15px;right:-34px;top:5px;border:3px solid white;box-shadow:0 0 0 2px #0d6efd;"></span>
+                        <div class="border rounded-3 p-3">
+                            <h5 class="mb-1">مبدأ: @(string.IsNullOrWhiteSpace(originName) ? "مبدأ سفر" : originName)</h5>
+                            <div class="text-muted small">شروع مسیر · کیلومتر ۰</div>
+                        </div>
+                    </div>
+                }
+
+                @foreach (var point in points)
+                {
+                    <div class="position-relative mb-4" data-stop-key="point-@point.Id">
+                        <span class="position-absolute rounded-circle bg-primary"
+                              style="width:15px;height:15px;right:-34px;top:5px;border:3px solid white;box-shadow:0 0 0 2px #0d6efd;"></span>
+
+                        <div class="border rounded-3 p-3">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                <div>
+                                    <h5 class="mb-2 js-title" data-name="@point.Name">@point.Order. @point.Name</h5>
+                                    <div class="text-muted small mb-1">@point.VisitDateTime.ToString("yyyy/MM/dd - HH:mm")</div>
+                                    <div class="small text-success mb-2 js-km"></div>
+                                </div>
+
+                                @if (point.Latitude.HasValue && point.Longitude.HasValue)
+                                {
+                                    <span class="badge bg-success">دارای مختصات نقشه</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">مختصات ثبت نشده</span>
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(point.Description))
+                            {
+                                <p class="mb-2">@point.Description</p>
+                            }
+
+                            @if (point.Latitude.HasValue && point.Longitude.HasValue)
+                            {
+                                <a href="https://www.google.com/maps?q=@point.Latitude.Value,@point.Longitude.Value"
+                                   target="_blank" rel="noopener noreferrer"
+                                   class="btn btn-sm btn-outline-primary">مشاهده روی نقشه</a>
+                            }
+
+                            <form asp-controller="TripRoutePoints" asp-action="Delete" method="post" class="d-inline"
+                                  onsubmit="return confirm('آیا از حذف این نقطه مسیر مطمئن هستی؟');">
+                                <input type="hidden" name="id" value="@point.Id" />
+                                <input type="hidden" name="tripId" value="@tripId" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">حذف نقطه</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+
+                @if (points.Count == 0)
+                {
+                    <p id="noPointsMessage" class="text-muted small mb-4">
+                        هنوز نقطه میانی ثبت نشده است. از پیشنهادهای بین‌راهی یا دکمه «افزودن نقطه مسیر» استفاده کن.
+                    </p>
+                }
+
+                <form id="addSuggestedTokenForm" class="d-none">@Html.AntiForgeryToken()</form>
+
+                <div id="timelineAttractions" class="mb-4">
+                    <p class="text-muted small">پیشنهادهای بین‌راهی پس از محاسبه مسیر نمایش داده می‌شوند.</p>
+                </div>
+
+                @if (hasDestination)
+                {
+                    <div class="position-relative mb-2" data-stop-key="destination">
+                        <span class="position-absolute rounded-circle bg-danger"
+                              style="width:15px;height:15px;right:-34px;top:5px;border:3px solid white;box-shadow:0 0 0 2px #dc3545;"></span>
+                        <div class="border border-danger rounded-3 p-3">
+                            <h5 class="mb-1">مقصد: @(string.IsNullOrWhiteSpace(destinationName) ? "مقصد سفر" : destinationName)</h5>
+                            <div class="small text-success js-km"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <a asp-controller="Trips" asp-action="Details" asp-route-id="@tripId"
+       class="btn btn-outline-secondary">بازگشت به جزئیات سفر</a>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        window.tripRouteConfig = @Html.Raw(JsonSerializer.Serialize(config));
+    </script>
+    <script src="~/js/trip-route.js" asp-append-version="true"></script>
+}

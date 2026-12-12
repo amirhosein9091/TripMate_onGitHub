@@ -1,0 +1,444 @@
+﻿@model TripMate.Models.TripRoutePoint
+
+@{
+    ViewData["Title"] = "افزودن نقطه مسیر";
+}
+
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<div class="container mt-4 mb-5" dir="rtl">
+
+    <div class="mb-4">
+        <h2>افزودن نقطه مسیر</h2>
+        <p class="text-muted">
+            روی نقشه کلیک کن تا مختصات مکان به‌صورت خودکار ثبت شود.
+        </p>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            <form asp-controller="TripRoutePoints"
+                  asp-action="Create"
+                  asp-route-tripId="@Model.TripId"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3"></div>
+
+                <input type="hidden" asp-for="TripId" />
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">
+                        نام مکان
+                    </label>
+
+                    <input asp-for="Name"
+                           class="form-control"
+                           placeholder="مثلاً: دریاچه چیتگر" />
+
+                    <span asp-validation-for="Name"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label">
+                        توضیحات
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="3"
+                              placeholder="توضیحات مربوط به این توقف..."></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="VisitDateTime" class="form-label">
+                        تاریخ و ساعت بازدید
+                    </label>
+
+                    <input asp-for="VisitDateTime"
+                           type="datetime-local"
+                           asp-format="{0:yyyy-MM-ddTHH:mm}"
+                           class="form-control" />
+
+                    <span asp-validation-for="VisitDateTime"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">انتخاب مکان روی نقشه</label>
+
+                    <p class="text-muted small">
+                        روی نقشه کلیک کن. نشانگر محل انتخاب‌شده را نمایش می‌دهد.
+                    </p>
+                    <div class="mb-3">
+                        <label for="placeSearch" class="form-label">
+                            جست‌وجوی مکان روی نقشه
+                        </label>
+
+                        <div class="input-group">
+                            <input type="text"
+                                   id="placeSearch"
+                                   class="form-control"
+                                   placeholder="مثلاً: دریاچه چیتگر، تهران" />
+
+                            <button type="button"
+                                    id="searchPlaceButton"
+                                    class="btn btn-primary">
+                                جست‌وجو
+                            </button>
+                        </div>
+
+                        <div id="placeSearchMessage"
+                             class="text-muted mt-2"
+                             role="status"></div>
+
+                        <div id="placeSearchResults" class="mt-2"></div>
+                    </div>
+                    <div class="mb-3">
+                        <button type="button"
+                                id="getCurrentLocationButton"
+                                class="btn btn-success">
+                            موقعیت فعلی من
+                        </button>
+
+                        <div id="currentLocationMessage"
+                             class="text-muted mt-2"
+                             role="status"></div>
+                    </div>
+
+                    <div id="routePointMap"
+                         style="height: 400px; width: 100%; border-radius: 10px; z-index: 1;">
+                    </div>
+
+                    <div class="form-text mt-2">
+                        می‌توانی برای انتخاب دقیق‌تر روی نقشه بزرگ‌نمایی کنی.
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Latitude" class="form-label">
+                            عرض جغرافیایی
+                        </label>
+
+                        <input asp-for="Latitude"
+                               type="number"
+                               step="any"
+                               min="-90"
+                               max="90"
+                               class="form-control"
+                               placeholder="با انتخاب روی نقشه پر می‌شود" />
+
+                        <span asp-validation-for="Latitude"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Longitude" class="form-label">
+                            طول جغرافیایی
+                        </label>
+
+                        <input asp-for="Longitude"
+                               type="number"
+                               step="any"
+                               min="-180"
+                               max="180"
+                               class="form-control"
+                               placeholder="با انتخاب روی نقشه پر می‌شود" />
+
+                        <span asp-validation-for="Longitude"
+                              class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    انتخاب مکان روی نقشه مختصات را خودکار وارد می‌کند.
+                    در صورت نیاز می‌توانی مختصات را دستی نیز اصلاح کنی.
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="submit" class="btn btn-primary">
+                        ثبت نقطه مسیر
+                    </button>
+
+                    <a asp-controller="TripRoutePoints"
+                       asp-action="Index"
+                       asp-route-tripId="@Model.TripId"
+                       class="btn btn-outline-secondary">
+                        انصراف
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const initialLat = 35.6892;
+            const initialLng = 51.3890;
+
+            const map = L.map("routePointMap").setView(
+                [initialLat, initialLng],
+                10
+            );
+
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution:
+                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            const latitudeInput = document.getElementById("Latitude");
+            const longitudeInput = document.getElementById("Longitude");
+
+            const searchInput = document.getElementById("placeSearch");
+            const searchButton = document.getElementById("searchPlaceButton");
+            const searchMessage = document.getElementById("placeSearchMessage");
+            const searchResults = document.getElementById("placeSearchResults");
+
+            const currentLocationButton =
+                document.getElementById("getCurrentLocationButton");
+            const currentLocationMessage =
+                document.getElementById("currentLocationMessage");
+
+            let marker = null;
+
+            function selectLocation(lat, lng, placeName = "مکان انتخاب‌شده") {
+                latitudeInput.value = lat.toFixed(6);
+                longitudeInput.value = lng.toFixed(6);
+
+                if (marker === null) {
+                    marker = L.marker([lat, lng]).addTo(map);
+                } else {
+                    marker.setLatLng([lat, lng]);
+                }
+
+                marker.bindPopup(
+                    placeName +
+                    "<br>عرض جغرافیایی: " + lat.toFixed(6) +
+                    "<br>طول جغرافیایی: " + lng.toFixed(6)
+                ).openPopup();
+            }
+
+            // انتخاب مستقیم مکان با کلیک روی نقشه
+            map.on("click", function (event) {
+                selectLocation(event.latlng.lat, event.latlng.lng);
+            });
+
+            // نمایش مختصات قبلی، در صورت وجود
+            const existingLat = parseFloat(latitudeInput.value);
+            const existingLng = parseFloat(longitudeInput.value);
+
+            if (
+                latitudeInput.value.trim() !== "" &&
+                longitudeInput.value.trim() !== "" &&
+                Number.isFinite(existingLat) &&
+                Number.isFinite(existingLng) &&
+                existingLat >= -90 &&
+                existingLat <= 90 &&
+                existingLng >= -180 &&
+                existingLng <= 180
+            ) {
+                map.setView([existingLat, existingLng], 13);
+                selectLocation(existingLat, existingLng);
+            }
+
+            // به‌روزرسانی نشانگر هنگام تغییر دستی مختصات
+            function updateMarkerFromInputs() {
+                const lat = parseFloat(latitudeInput.value);
+                const lng = parseFloat(longitudeInput.value);
+
+                if (
+                    latitudeInput.value.trim() !== "" &&
+                    longitudeInput.value.trim() !== "" &&
+                    Number.isFinite(lat) &&
+                    Number.isFinite(lng) &&
+                    lat >= -90 &&
+                    lat <= 90 &&
+                    lng >= -180 &&
+                    lng <= 180
+                ) {
+                    if (marker === null) {
+                        marker = L.marker([lat, lng]).addTo(map);
+                    } else {
+                        marker.setLatLng([lat, lng]);
+                    }
+
+                    map.setView([lat, lng], 13);
+                }
+            }
+
+            latitudeInput.addEventListener("change", updateMarkerFromInputs);
+            longitudeInput.addEventListener("change", updateMarkerFromInputs);
+
+            // جست‌وجوی نام مکان با Nominatim
+            async function searchPlace() {
+                const query = searchInput.value.trim();
+
+                searchResults.replaceChildren();
+
+                if (query.length < 2) {
+                    searchMessage.textContent = "نام مکان را وارد کن.";
+                    return;
+                }
+
+                searchButton.disabled = true;
+                searchMessage.textContent = "در حال جست‌وجو...";
+
+                try {
+                    const url = new URL(
+                        "https://nominatim.openstreetmap.org/search"
+                    );
+
+                    url.searchParams.set("q", query);
+                    url.searchParams.set("format", "jsonv2");
+                    url.searchParams.set("limit", "5");
+                    url.searchParams.set("accept-language", "fa");
+
+                    const response = await fetch(url.toString(), {
+                        headers: {
+                            "Accept": "application/json"
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Search request failed");
+                    }
+
+                    const places = await response.json();
+
+                    if (places.length === 0) {
+                        searchMessage.textContent =
+                            "مکانی پیدا نشد. نام دیگری امتحان کن.";
+                        return;
+                    }
+
+                    searchMessage.textContent = "نتایج جست‌وجو:";
+
+                    places.forEach(function (place) {
+                        const button = document.createElement("button");
+
+                        button.type = "button";
+                        button.className =
+                            "btn btn-outline-secondary w-100 text-start mb-2";
+                        button.textContent = place.display_name;
+
+                        button.addEventListener("click", function () {
+                            const lat = Number(place.lat);
+                            const lng = Number(place.lon);
+
+                            if (
+                                !Number.isFinite(lat) ||
+                                !Number.isFinite(lng)
+                            ) {
+                                searchMessage.textContent =
+                                    "مختصات این نتیجه معتبر نیست.";
+                                return;
+                            }
+
+                            map.setView([lat, lng], 15);
+
+                            selectLocation(
+                                lat,
+                                lng,
+                                place.display_name
+                            );
+
+                            searchMessage.textContent =
+                                "مکان انتخاب شد. مختصات ثبت شده‌اند.";
+
+                            searchResults.replaceChildren();
+                        });
+
+                        searchResults.appendChild(button);
+                    });
+                } catch (error) {
+                    searchMessage.textContent =
+                        "جست‌وجو ناموفق بود. اتصال اینترنت و دسترسی به سرویس را بررسی کن.";
+                } finally {
+                    searchButton.disabled = false;
+                }
+            }
+
+            searchButton.addEventListener("click", searchPlace);
+
+            // پیدا کردن موقعیت فعلی کاربر با اجازه خودش
+            currentLocationButton.addEventListener("click", function () {
+                if (!("geolocation" in navigator)) {
+                    currentLocationMessage.textContent =
+                        "مرورگر شما از تشخیص موقعیت مکانی پشتیبانی نمی‌کند.";
+                    return;
+                }
+
+                currentLocationButton.disabled = true;
+                currentLocationMessage.textContent =
+                    "در حال دریافت موقعیت فعلی... اگر مرورگر اجازه خواست، دسترسی را تأیید کن.";
+
+                navigator.geolocation.getCurrentPosition(
+                    function (position) {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+
+                        map.setView([lat, lng], 16);
+                        selectLocation(lat, lng, "موقعیت فعلی من");
+
+                        currentLocationMessage.textContent =
+                            "موقعیت شما پیدا شد و مختصات در فرم ثبت شد.";
+                        currentLocationButton.disabled = false;
+                    },
+                    function (error) {
+                        let message =
+                            "موقعیت فعلی پیدا نشد. دوباره تلاش کن.";
+
+                        if (error.code === error.PERMISSION_DENIED) {
+                            message =
+                                "دسترسی به موقعیت مکانی رد شد. اجازه Location را در مرورگر فعال کن.";
+                        } else if (error.code === error.POSITION_UNAVAILABLE) {
+                            message =
+                                "موقعیت مکانی در حال حاضر در دسترس نیست.";
+                        } else if (error.code === error.TIMEOUT) {
+                            message =
+                                "دریافت موقعیت بیش از حد طول کشید. دوباره تلاش کن.";
+                        }
+
+                        currentLocationMessage.textContent = message;
+                        currentLocationButton.disabled = false;
+                    },
+        {
+            enableHighAccuracy: true,
+            timeout: 20000,
+            maximumAge: 0
+        }
+                );
+            });
+
+            searchInput.addEventListener("keydown", function (event) {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    searchPlace();
+                }
+            });
+
+            setTimeout(function () {
+                map.invalidateSize();
+            }, 100);
+        });
+    </script>
+}

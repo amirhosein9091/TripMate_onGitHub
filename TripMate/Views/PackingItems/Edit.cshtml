@@ -1,0 +1,132 @@
+﻿@model TripMate.Models.PackingItem
+@using TripMate.Models
+
+@{
+    ViewData["Title"] = "ویرایش وسیله";
+
+    var tripUsers = ViewBag.TripUsers as List<ApplicationUser>
+                    ?? new List<ApplicationUser>();
+}
+
+<div class="container mt-4 mb-5" dir="rtl">
+
+    <h2 class="mb-2">ویرایش وسیله</h2>
+
+    <p class="text-muted mb-4">
+        سفر: @ViewBag.TripTitle
+    </p>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            <form asp-controller="PackingItems"
+                  asp-action="Edit"
+                  asp-route-id="@Model.Id"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3">
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">
+                        نام وسیله
+                    </label>
+
+                    <input asp-for="Name"
+                           class="form-control"
+                           maxlength="100"
+                           placeholder="مثلاً چادر مسافرتی" />
+
+                    <span asp-validation-for="Name"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label">
+                        توضیحات
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="3"
+                              maxlength="300"
+                              placeholder="توضیحات اختیاری"></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Quantity" class="form-label">
+                        تعداد موردنیاز
+                    </label>
+
+                    <input asp-for="Quantity"
+                           type="number"
+                           class="form-control"
+                           min="1"
+                           max="1000"
+                           step="1" />
+
+                    <span asp-validation-for="Quantity"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ResponsibleUserId"
+                           class="form-label">
+                        مسئول آوردن وسیله
+                    </label>
+
+                    <select asp-for="ResponsibleUserId"
+                            class="form-select">
+                        <option value="">هنوز مشخص نشده</option>
+
+                        @foreach (var user in tripUsers)
+                        {
+                            <option value="@user.Id">
+                                @(user.FullName ?? user.Email ?? "کاربر")
+                            </option>
+                        }
+                    </select>
+
+                    <span asp-validation-for="ResponsibleUserId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="IsPacked"
+                           class="form-check-input"
+                           type="checkbox" />
+
+                    <label asp-for="IsPacked"
+                           class="form-check-label">
+                        وسیله آماده شده است
+                    </label>
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="submit" class="btn btn-primary">
+                        ذخیره تغییرات
+                    </button>
+
+                    <a asp-controller="PackingItems"
+                       asp-action="Index"
+                       asp-route-tripId="@Model.TripId"
+                       class="btn btn-outline-secondary">
+                        انصراف
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

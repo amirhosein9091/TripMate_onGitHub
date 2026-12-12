@@ -1,0 +1,730 @@
+﻿@using TripMate.Models
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "نظرسنجی مقصد سفر";
+
+    var results = ViewBag.Results;
+    int tripId = (int)ViewBag.TripId;
+    string tripTitle = ViewBag.TripTitle;
+    bool isOwner = ViewBag.IsOwner == true;
+    int? userVote = ViewBag.UserVote as int?;
+    int totalVotes = (int)ViewBag.TotalVotes;
+    int? finalDestinationOptionId = ViewBag.FinalDestinationOptionId as int?;
+
+    string finalDestinationName = "";
+
+    if (finalDestinationOptionId.HasValue && results != null)
+    {
+        foreach (var item in results)
+        {
+            if (item.Option.Id == finalDestinationOptionId.Value)
+            {
+                finalDestinationName = item.Option.Name;
+                break;
+            }
+        }
+    }
+}
+
+<div class="container mt-4 mb-5" dir="rtl">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="mb-2">نظرسنجی مقصد سفر</h2>
+            <p class="text-muted mb-0">
+                سفر: <strong>@tripTitle</strong>
+            </p>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            @if (isOwner)
+            {
+                <button type="button"
+                        class="btn btn-success"
+                        id="toggle-create-form">
+                    افزودن مقصد
+                </button>
+            }
+
+            <a asp-controller="Trips"
+               asp-action="Details"
+               asp-route-id="@tripId"
+               class="btn btn-outline-secondary">
+                بازگشت به سفر
+            </a>
+        </div>
+    </div>
+
+    <div id="poll-message"
+         class="alert d-none"
+         role="alert"></div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    <!-- مقصد نهایی -->
+    <div id="final-destination-panel"
+         class="card border-success mb-4 @(finalDestinationOptionId.HasValue ? "" : "d-none")">
+        <div class="card-body">
+            <h5 class="text-success mb-2">★ مقصد نهایی سفر</h5>
+
+            <div id="final-destination-name" class="fw-bold fs-5">
+                @finalDestinationName
+            </div>
+
+            <div class="text-muted small mt-2">
+                مقصد نهایی توسط صاحب سفر انتخاب شده است.
+            </div>
+        </div>
+    </div>
+
+    @if (isOwner)
+    {
+        <div id="create-option-panel" class="card mb-4 d-none">
+            <div class="card-header">
+                <h5 class="mb-0">افزودن مقصد پیشنهادی</h5>
+            </div>
+
+            <div class="card-body">
+                <form id="create-option-form"
+                      asp-controller="DestinationPolls"
+                      asp-action="Create"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden" name="tripId" value="@tripId" />
+
+                    <div class="mb-3">
+                        <label for="option-name" class="form-label">نام مقصد</label>
+                        <input type="text"
+                               id="option-name"
+                               name="Name"
+                               class="form-control"
+                               maxlength="150"
+                               required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="option-description" class="form-label">توضیحات</label>
+                        <textarea id="option-description"
+                              name="Description"
+                              class="form-control"
+                              rows="3"
+                              maxlength="1000"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        ثبت مقصد
+                    </button>
+
+                    <button type="button"
+                            id="cancel-create-form"
+                            class="btn btn-outline-secondary">
+                        انصراف
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <span class="fw-bold">مجموع رأی‌ها</span>
+            <span id="total-votes" class="badge bg-primary fs-6">
+                @totalVotes
+            </span>
+        </div>
+    </div>
+
+    <div id="empty-poll-message"
+         class="alert alert-info @(results != null && results.Count > 0 ? "d-none" : "")">
+        هنوز مقصدی برای این سفر ثبت نشده است.
+    </div>
+
+    <div id="poll-results" class="row g-3">
+
+        @if (results != null)
+        {
+            foreach (var result in results)
+            {
+                var option = result.Option;
+                int voteCount = result.VoteCount;
+                double percentage = result.Percentage;
+
+                bool isFinalDestination =
+                finalDestinationOptionId.HasValue &&
+                finalDestinationOptionId.Value == option.Id;
+
+                <div class="col-12 poll-option"
+                     data-option-id="@option.Id"
+                     data-vote-count="@voteCount">
+
+                    <div class="card h-100 @(isFinalDestination ? "border-success" : "")">
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <h5 class="option-name mb-1">@option.Name</h5>
+
+                                        <span class="badge bg-success final-destination-badge @(isFinalDestination ? "" : "d-none")">
+                                            ★ مقصد نهایی
+                                        </span>
+                                    </div>
+
+                                    <p class="option-description text-muted mt-2 mb-3">
+                                        @option.Description
+                                    </p>
+                                </div>
+
+                                <span class="badge bg-primary vote-count">
+                                    @voteCount رأی
+                                </span>
+                            </div>
+
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>درصد آرا</span>
+                                <span class="vote-percentage">
+                                    @percentage.ToString("0.#", CultureInfo.InvariantCulture)%
+                                </span>
+                            </div>
+
+                            <div class="progress mb-3"
+                                 role="progressbar"
+                                 aria-valuenow="@percentage.ToString(CultureInfo.InvariantCulture)"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100"
+                                 style="height: 10px;">
+
+                                <div class="progress-bar vote-progress"
+                                     style="width: @percentage.ToString("0.##", CultureInfo.InvariantCulture)%">
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2 flex-wrap align-items-center">
+
+                                <form class="vote-form"
+                                      asp-controller="DestinationPolls"
+                                      asp-action="Vote"
+                                      method="post">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden" name="tripId" value="@tripId" />
+                                    <input type="hidden" name="destinationOptionId" value="@option.Id" />
+
+                                    <button type="submit"
+                                            class="btn btn-sm @(userVote == option.Id ? "btn-primary" : "btn-outline-primary")">
+                                        @(userVote == option.Id ? "رأی شما ثبت شده" : "رأی دادن")
+                                    </button>
+                                </form>
+
+                                @if (isOwner)
+                                {
+                                    <form class="final-destination-form"
+                                          asp-controller="DestinationPolls"
+                                          asp-action="SetFinalDestination"
+                                          method="post">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden" name="tripId" value="@tripId" />
+                                        <input type="hidden" name="destinationOptionId" value="@option.Id" />
+
+                                        <button type="submit"
+                                                class="btn btn-sm @(isFinalDestination ? "btn-success" : "btn-outline-success") final-destination-button"
+                                                disabled="@isFinalDestination">
+                                            @(isFinalDestination ? "مقصد نهایی انتخاب‌شده" : "انتخاب مقصد نهایی")
+                                        </button>
+                                    </form>
+
+                                    <form class="delete-option-form"
+                                          asp-controller="DestinationPolls"
+                                          asp-action="Delete"
+                                          method="post">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden" name="tripId" value="@tripId" />
+                                        <input type="hidden" name="id" value="@option.Id" />
+
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger">
+                                            حذف مقصد
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const tripId = @tripId;
+            const isOwner = @isOwner.ToString().ToLowerInvariant();
+
+            const messageBox = document.getElementById("poll-message");
+            const resultsContainer = document.getElementById("poll-results");
+            const totalVotesElement = document.getElementById("total-votes");
+            const emptyMessage = document.getElementById("empty-poll-message");
+            const finalDestinationPanel = document.getElementById("final-destination-panel");
+            const finalDestinationName = document.getElementById("final-destination-name");
+
+            let currentFinalDestinationId = @(finalDestinationOptionId.HasValue? finalDestinationOptionId.Value.ToString() : "null");
+
+            function showMessage(message, success) {
+                messageBox.textContent = message || "";
+                messageBox.classList.remove("d-none", "alert-success", "alert-danger");
+                messageBox.classList.add(success ? "alert-success" : "alert-danger");
+            }
+
+            function hideMessage() {
+                messageBox.classList.add("d-none");
+            }
+
+            function getCard(id) {
+                return resultsContainer.querySelector(
+                    `.poll-option[data-option-id="${id}"]`
+                );
+            }
+
+            function updateEmptyMessage() {
+                emptyMessage.classList.toggle(
+                    "d-none",
+                    resultsContainer.querySelectorAll(".poll-option").length > 0
+                );
+            }
+
+            function updateFinalDestination(id, name) {
+                currentFinalDestinationId = id == null ? null : Number(id);
+
+                resultsContainer.querySelectorAll(".poll-option").forEach(card => {
+                    const selected =
+                        currentFinalDestinationId !== null &&
+                        Number(card.dataset.optionId) === currentFinalDestinationId;
+
+                    card.querySelector(".card")?.classList.toggle("border-success", selected);
+
+                    const badge = card.querySelector(".final-destination-badge");
+                    if (badge) badge.classList.toggle("d-none", !selected);
+
+                    const button = card.querySelector(".final-destination-button");
+                    if (button) {
+                        button.disabled = selected;
+                        button.classList.toggle("btn-success", selected);
+                        button.classList.toggle("btn-outline-success", !selected);
+                        button.textContent = selected
+                            ? "مقصد نهایی انتخاب‌شده"
+                            : "انتخاب مقصد نهایی";
+                    }
+                });
+
+                if (currentFinalDestinationId === null) {
+                    finalDestinationPanel.classList.add("d-none");
+                    finalDestinationName.textContent = "";
+                    return;
+                }
+
+                if (!name) {
+                    const card = getCard(currentFinalDestinationId);
+                    name = card?.querySelector(".option-name")?.textContent.trim() || "";
+                }
+
+                finalDestinationName.textContent = name;
+                finalDestinationPanel.classList.remove("d-none");
+            }
+
+            async function sendForm(form, button, loadingText) {
+                const originalText = button?.textContent || "";
+
+                if (button) {
+                    button.disabled = true;
+                    button.textContent = loadingText;
+                }
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: "POST",
+                        body: new FormData(form),
+                        headers: { "X-Requested-With": "XMLHttpRequest" },
+                        credentials: "same-origin"
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok || data.success === false) {
+                        throw new Error(data.message || "عملیات انجام نشد.");
+                    }
+
+                    return data;
+                } finally {
+                    if (button && button.isConnected) {
+                        button.disabled = false;
+                        button.textContent = originalText;
+                    }
+                }
+            }
+
+            // اصلاح اصلی: درصد را از تعداد رأی‌ها محاسبه می‌کنیم.
+            function updateVoteResults(data) {
+                if (data.totalVotes !== undefined) {
+                    totalVotesElement.textContent = data.totalVotes;
+                }
+
+                const results = Array.isArray(data.results) ? data.results : [];
+                const total = Number(data.totalVotes ?? 0);
+
+                results.forEach(result => {
+                    const card = getCard(result.id);
+                    if (!card) return;
+
+                    const countValue = Number(result.voteCount ?? 0);
+
+                    // اگر کنترلر درصد نفرستاده باشد، اینجا محاسبه می‌شود.
+                    const percentageValue = total > 0
+                        ? (countValue * 100 / total)
+                        : 0;
+
+                    const safePercentage = Number.isFinite(percentageValue)
+                        ? Math.max(0, Math.min(100, percentageValue))
+                        : 0;
+
+                    card.dataset.voteCount = String(countValue);
+
+                    const countElement = card.querySelector(".vote-count");
+                    const percentageElement = card.querySelector(".vote-percentage");
+                    const progressElement = card.querySelector(".vote-progress");
+                    const progressContainer = progressElement?.parentElement;
+
+                    if (countElement) {
+                        countElement.textContent = `${countValue} رأی`;
+                    }
+
+                    if (percentageElement) {
+                        percentageElement.textContent =
+                            `${safePercentage.toLocaleString("fa-IR", {
+                                maximumFractionDigits: 1
+                            })}%`;
+                    }
+
+                    if (progressElement) {
+                        progressElement.style.width = `${safePercentage}%`;
+                    }
+
+                    if (progressContainer) {
+                        progressContainer.setAttribute(
+                            "aria-valuenow",
+                            String(safePercentage)
+                        );
+                    }
+                });
+
+                if (data.userVote !== undefined) {
+                    resultsContainer.querySelectorAll(".vote-form").forEach(form => {
+                        const id = Number(
+                            form.querySelector('[name="destinationOptionId"]').value
+                        );
+
+                        const button = form.querySelector('button[type="submit"]');
+                        const selected =
+                            data.userVote != null && id === Number(data.userVote);
+
+                        button.textContent = selected
+                            ? "رأی شما ثبت شده"
+                            : "رأی دادن";
+
+                        button.classList.toggle("btn-primary", selected);
+                        button.classList.toggle("btn-outline-primary", !selected);
+                    });
+                }
+
+                // مرتب‌سازی بر اساس بیشترین رأی
+                Array.from(resultsContainer.querySelectorAll(".poll-option"))
+                    .sort((a, b) =>
+                        Number(b.dataset.voteCount) - Number(a.dataset.voteCount)
+                    )
+                    .forEach(card => resultsContainer.appendChild(card));
+            }
+
+            function hiddenInput(name, value) {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = name;
+                input.value = value ?? "";
+                return input;
+            }
+
+            function addToken(form) {
+                const token = document.querySelector(
+                    '#create-option-form input[name="__RequestVerificationToken"]'
+                );
+
+                if (token) {
+                    form.appendChild(hiddenInput("__RequestVerificationToken", token.value));
+                }
+            }
+
+            function createOptionCard(option) {
+                const col = document.createElement("div");
+                col.className = "col-12 poll-option";
+                col.dataset.optionId = option.id;
+                col.dataset.voteCount = "0";
+
+                const card = document.createElement("div");
+                card.className = "card h-100";
+
+                const body = document.createElement("div");
+                body.className = "card-body";
+
+                const top = document.createElement("div");
+                top.className = "d-flex justify-content-between align-items-start gap-3 flex-wrap";
+
+                const info = document.createElement("div");
+                info.className = "flex-grow-1";
+
+                const titleLine = document.createElement("div");
+                titleLine.className = "d-flex align-items-center gap-2 flex-wrap";
+
+                const title = document.createElement("h5");
+                title.className = "option-name mb-1";
+                title.textContent = option.name;
+
+                const badge = document.createElement("span");
+                badge.className = "badge bg-success final-destination-badge d-none";
+                badge.textContent = "★ مقصد نهایی";
+
+                titleLine.append(title, badge);
+
+                const description = document.createElement("p");
+                description.className = "option-description text-muted mt-2 mb-3";
+                description.textContent = option.description || "";
+
+                info.append(titleLine, description);
+
+                const count = document.createElement("span");
+                count.className = "badge bg-primary vote-count";
+                count.textContent = "0 رأی";
+
+                top.append(info, count);
+
+                const stats = document.createElement("div");
+                stats.className = "d-flex justify-content-between small mb-1";
+
+                const statsLabel = document.createElement("span");
+                statsLabel.textContent = "درصد آرا";
+
+                const percentage = document.createElement("span");
+                percentage.className = "vote-percentage";
+                percentage.textContent = "۰٪";
+
+                stats.append(statsLabel, percentage);
+
+                const progressOuter = document.createElement("div");
+                progressOuter.className = "progress mb-3";
+                progressOuter.style.height = "10px";
+                progressOuter.setAttribute("role", "progressbar");
+                progressOuter.setAttribute("aria-valuemin", "0");
+                progressOuter.setAttribute("aria-valuemax", "100");
+                progressOuter.setAttribute("aria-valuenow", "0");
+
+                const progressInner = document.createElement("div");
+                progressInner.className = "progress-bar vote-progress";
+                progressInner.style.width = "0%";
+                progressOuter.appendChild(progressInner);
+
+                const actions = document.createElement("div");
+                actions.className = "d-flex gap-2 flex-wrap align-items-center";
+
+                const voteForm = document.createElement("form");
+                voteForm.className = "vote-form";
+                voteForm.action = '@Url.Action("Vote", "DestinationPolls")';
+                voteForm.method = "post";
+                addToken(voteForm);
+                voteForm.append(
+                    hiddenInput("tripId", tripId),
+                    hiddenInput("destinationOptionId", option.id)
+                );
+
+                const voteButton = document.createElement("button");
+                voteButton.type = "submit";
+                voteButton.className = "btn btn-sm btn-outline-primary";
+                voteButton.textContent = "رأی دادن";
+                voteForm.appendChild(voteButton);
+                voteForm.addEventListener("submit", handleVoteSubmit);
+                actions.appendChild(voteForm);
+
+                if (isOwner) {
+                    const finalForm = document.createElement("form");
+                    finalForm.className = "final-destination-form";
+                    finalForm.action = '@Url.Action("SetFinalDestination", "DestinationPolls")';
+                    finalForm.method = "post";
+                    addToken(finalForm);
+                    finalForm.append(
+                        hiddenInput("tripId", tripId),
+                        hiddenInput("destinationOptionId", option.id)
+                    );
+
+                    const finalButton = document.createElement("button");
+                    finalButton.type = "submit";
+                    finalButton.className = "btn btn-sm btn-outline-success final-destination-button";
+                    finalButton.textContent = "انتخاب مقصد نهایی";
+                    finalForm.appendChild(finalButton);
+                    finalForm.addEventListener("submit", handleSetFinalDestination);
+
+                    const deleteForm = document.createElement("form");
+                    deleteForm.className = "delete-option-form";
+                    deleteForm.action = '@Url.Action("Delete", "DestinationPolls")';
+                    deleteForm.method = "post";
+                    addToken(deleteForm);
+                    deleteForm.append(
+                        hiddenInput("tripId", tripId),
+                        hiddenInput("id", option.id)
+                    );
+
+                    const deleteButton = document.createElement("button");
+                    deleteButton.type = "submit";
+                    deleteButton.className = "btn btn-sm btn-outline-danger";
+                    deleteButton.textContent = "حذف مقصد";
+                    deleteForm.appendChild(deleteButton);
+                    deleteForm.addEventListener("submit", handleDeleteSubmit);
+
+                    actions.append(finalForm, deleteForm);
+                }
+
+                body.append(top, stats, progressOuter, actions);
+                card.appendChild(body);
+                col.appendChild(card);
+
+                return col;
+            }
+
+            async function handleCreateSubmit(event) {
+                event.preventDefault();
+                hideMessage();
+
+                const form = event.currentTarget;
+                const button = form.querySelector('button[type="submit"]');
+
+                try {
+                    const data = await sendForm(form, button, "در حال ثبت...");
+
+                    if (data.option) {
+                        resultsContainer.appendChild(createOptionCard(data.option));
+                    }
+
+                    form.reset();
+                    document.getElementById("create-option-panel")?.classList.add("d-none");
+
+                    updateVoteResults(data);
+                    updateEmptyMessage();
+                    showMessage(data.message || "مقصد با موفقیت ثبت شد.", true);
+                } catch (error) {
+                    showMessage(error.message || "خطا در ثبت مقصد.", false);
+                }
+            }
+
+            async function handleVoteSubmit(event) {
+                event.preventDefault();
+                hideMessage();
+
+                const form = event.currentTarget;
+                const button = form.querySelector('button[type="submit"]');
+
+                try {
+                    const data = await sendForm(form, button, "در حال ثبت رأی...");
+                    updateVoteResults(data);
+                    showMessage(data.message || "رأی شما ثبت شد.", true);
+                } catch (error) {
+                    showMessage(error.message || "خطا در ثبت رأی.", false);
+                }
+            }
+
+            async function handleSetFinalDestination(event) {
+                event.preventDefault();
+                hideMessage();
+
+                const form = event.currentTarget;
+                const button = form.querySelector('button[type="submit"]');
+
+                try {
+                    const data = await sendForm(form, button, "در حال انتخاب...");
+
+                    updateFinalDestination(
+                        data.finalDestinationOptionId,
+                        data.finalDestinationName
+                    );
+
+                    showMessage(data.message || "مقصد نهایی انتخاب شد.", true);
+                } catch (error) {
+                    showMessage(error.message || "خطا در انتخاب مقصد نهایی.", false);
+                }
+            }
+
+            async function handleDeleteSubmit(event) {
+                event.preventDefault();
+
+                if (!confirm("از حذف این مقصد مطمئن هستید؟")) return;
+
+                hideMessage();
+
+                const form = event.currentTarget;
+                const button = form.querySelector('button[type="submit"]');
+
+                try {
+                    const data = await sendForm(form, button, "در حال حذف...");
+                    const deletedId = data.deletedId ??
+                        Number(form.querySelector('[name="id"]').value);
+
+                    getCard(deletedId)?.remove();
+
+                    updateVoteResults(data);
+
+                    if (Object.prototype.hasOwnProperty.call(data, "finalDestinationOptionId")) {
+                        updateFinalDestination(data.finalDestinationOptionId);
+                    }
+
+                    updateEmptyMessage();
+                    showMessage(data.message || "مقصد حذف شد.", true);
+                } catch (error) {
+                    showMessage(error.message || "خطا در حذف مقصد.", false);
+                }
+            }
+
+            document.getElementById("create-option-form")
+                ?.addEventListener("submit", handleCreateSubmit);
+
+            resultsContainer.querySelectorAll(".vote-form")
+                .forEach(form => form.addEventListener("submit", handleVoteSubmit));
+
+            resultsContainer.querySelectorAll(".final-destination-form")
+                .forEach(form => form.addEventListener("submit", handleSetFinalDestination));
+
+            resultsContainer.querySelectorAll(".delete-option-form")
+                .forEach(form => form.addEventListener("submit", handleDeleteSubmit));
+
+            document.getElementById("toggle-create-form")
+                ?.addEventListener("click", () => {
+                    document.getElementById("create-option-panel")?.classList.toggle("d-none");
+                });
+
+            document.getElementById("cancel-create-form")
+                ?.addEventListener("click", () => {
+                    document.getElementById("create-option-panel")?.classList.add("d-none");
+                });
+
+            updateEmptyMessage();
+        })();
+    </script>
+}
