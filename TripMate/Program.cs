@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using TripMate.Data;
 using TripMate.Models;
-using Microsoft.AspNetCore.Identity;
 var builder = WebApplication.CreateBuilder(args);
 
 // Register MVC services
@@ -32,6 +31,74 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/Login";
 });
 var app = builder.Build();
+
+// Seed the permanent administrator account when its password is supplied
+// through the hosting environment (AdminAccount__Password).
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var services = scope.ServiceProvider;
+    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+    var logger = services.GetRequiredService<ILogger<Program>>();
+
+    const string adminRole = "Admin";
+    const string adminEmail = "admin@tripmate.local";
+    const string adminUserName = "admin";
+    var adminPassword = builder.Configuration["AdminAccount:Password"];
+
+    if (!await roleManager.RoleExistsAsync(adminRole))
+    {
+        var roleResult = await roleManager.CreateAsync(new IdentityRole(adminRole));
+        if (!roleResult.Succeeded)
+            throw new InvalidOperationException(
+                "Could not create the Admin role: " +
+                string.Join("; ", roleResult.Errors.Select(e => e.Description)));
+    }
+
+    if (string.IsNullOrWhiteSpace(adminPassword))
+    {
+        logger.LogWarning(
+            "Admin account was not seeded. Set AdminAccount__Password in the hosting environment.");
+    }
+    else
+    {
+        var admin = await userManager.FindByEmailAsync(adminEmail);
+        if (admin == null)
+        {
+            admin = await userManager.FindByNameAsync(adminUserName);
+            if (admin != null && !string.Equals(admin.Email, adminEmail, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    "The admin username is already used by another account.");
+
+            if (admin == null)
+            {
+                admin = new ApplicationUser
+                {
+                    UserName = adminUserName,
+                    Email = adminEmail,
+                    EmailConfirmed = true,
+                    FullName = "مدیر سیستم"
+                };
+
+                var createResult = await userManager.CreateAsync(admin, adminPassword);
+                if (!createResult.Succeeded)
+                    throw new InvalidOperationException(
+                        "Could not create the admin account: " +
+                        string.Join("; ", createResult.Errors.Select(e => e.Description)));
+            }
+        }
+
+        if (!await userManager.IsInRoleAsync(admin, adminRole))
+        {
+            var roleResult = await userManager.AddToRoleAsync(admin, adminRole);
+            if (!roleResult.Succeeded)
+                throw new InvalidOperationException(
+                    "Could not assign the Admin role: " +
+                    string.Join("; ", roleResult.Errors.Select(e => e.Description)));
+        }
+    }
+}
+
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
