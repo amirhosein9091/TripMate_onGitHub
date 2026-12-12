@@ -496,6 +496,10 @@ namespace TripMate.Migrations
 
                     b.HasIndex("TripId");
 
+                    b.HasIndex("TripId", "InvitedUserId")
+                        .IsUnique()
+                        .HasFilter("[Status] = N'Pending'");
+
                     b.ToTable("TripInvitations");
                 });
 

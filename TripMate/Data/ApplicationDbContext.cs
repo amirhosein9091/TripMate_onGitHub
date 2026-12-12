@@ -109,6 +109,12 @@ namespace TripMate.Data
                 .WithMany()
                 .HasForeignKey(i => i.InvitedByUserId)
                 .OnDelete(DeleteBehavior.NoAction);
+            
+            // هر کاربر فقط یک دعوت‌نامه در انتظار پاسخ برای هر سفر می‌تواند داشته باشد.
+            builder.Entity<TripInvitation>()
+                .HasIndex(i => new { i.TripId, i.InvitedUserId })
+                .IsUnique()
+                .HasFilter("[Status] = N'Pending'");
             // هر سفر چند عکس دارد؛ با حذف سفر، رکورد عکس‌ها هم حذف می‌شود.
             builder.Entity<TripPhoto>()
                 .HasOne(p => p.Trip)

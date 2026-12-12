@@ -103,7 +103,29 @@ namespace TripMate.Controllers
             };
 
             _context.TripInvitations.Add(invitation);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // درخواست هم‌زمان دیگری ممکن است همین دعوت‌نامه را ثبت کرده باشد.
+                var duplicatePendingInvitation = await _context.TripInvitations
+                    .AsNoTracking()
+                    .AnyAsync(i =>
+                        i.TripId == tripId &&
+                        i.InvitedUserId == invitedUser.Id &&
+                        i.Status == "Pending");
+
+                if (!duplicatePendingInvitation)
+                    throw;
+
+                TempData["Error"] =
+                    "برای این کاربر قبلاً دعوت‌نامه ارسال شده است.";
+
+                return RedirectToAction(
+                    "Details", "Trips", new { id = tripId });
+            }
 
             TempData["Success"] = "دعوت‌نامه با موفقیت ارسال شد.";
 
