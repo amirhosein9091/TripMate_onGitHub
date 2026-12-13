@@ -55,9 +55,7 @@
 
                             <p class="text-muted small">
                                 تاریخ ارسال:
-                                @invitation.CreatedAt
-                                .ToLocalTime()
-                                .ToString("yyyy/MM/dd HH:mm")
+                                @(invitation.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm"))
                             </p>
 
                             <span class="badge bg-warning text-dark">
