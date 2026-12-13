@@ -40,6 +40,104 @@
     <link rel="stylesheet" href="~/TripMate.styles.css" asp-append-version="true" />
 
     <style>
+        .tripmate-navbar {
+            background: rgba(255, 255, 255, .97);
+            border-bottom: 1px solid #e8edf4;
+            box-shadow: 0 5px 24px rgba(20, 42, 75, .07);
+            padding: 12px 0;
+            margin-bottom: 24px !important;
+        }
+
+        .tripmate-navbar .container-fluid {
+            max-width: 1440px;
+            padding-left: 28px;
+            padding-right: 28px;
+        }
+
+        .tripmate-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: #173b67 !important;
+            font-size: 1.35rem;
+            letter-spacing: -.4px;
+            margin-left: 28px;
+        }
+
+        .tripmate-brand-mark {
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            color: #fff;
+            background: linear-gradient(135deg, #2878c8, #174477);
+            box-shadow: 0 5px 12px rgba(31, 99, 166, .22);
+            font-size: 19px;
+        }
+
+        .tripmate-navbar .navbar-nav {
+            gap: 7px;
+        }
+
+        .tripmate-navbar .navbar-nav .nav-link {
+            color: #53657b;
+            font-weight: 500;
+            border-radius: 10px;
+            padding: 10px 14px;
+            transition: color .18s ease, background-color .18s ease;
+        }
+
+        .tripmate-navbar .navbar-nav .nav-link:hover,
+        .tripmate-navbar .navbar-nav .nav-link:focus {
+            color: #175a9e;
+            background: #edf5fd;
+        }
+
+        .tripmate-navbar .navbar-nav .nav-link.active {
+            color: #175a9e;
+            background: #edf5fd;
+            font-weight: 700;
+        }
+
+        .tripmate-navbar .navbar-toggler {
+            border: 1px solid #dce5ef;
+            border-radius: 10px;
+            padding: 7px 10px;
+        }
+
+        .tripmate-auth-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-right: 18px;
+        }
+
+        .tripmate-auth-actions .btn {
+            min-height: 40px;
+            padding: 8px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .tripmate-login-link {
+            color: #31516f !important;
+            text-decoration: none;
+            padding: 9px 12px;
+        }
+
+        .tripmate-register-btn {
+            border: 0;
+            background: linear-gradient(135deg, #2878c8, #18558f);
+            box-shadow: 0 4px 10px rgba(31, 99, 166, .18);
+        }
+
+        .tripmate-register-btn:hover {
+            background: linear-gradient(135deg, #216bb5, #124879);
+            transform: translateY(-1px);
+        }
+
         .account-menu {
             display: flex;
             align-items: center;
@@ -103,6 +201,7 @@
         .invitation-nav-link {
             position: relative;
             display: inline-block;
+            padding-left: 22px !important;
         }
 
         .invitation-count-badge {
@@ -121,7 +220,34 @@
             text-align: center;
         }
 
-        @@media (max-width: 575.98px) {
+        @@media (max-width: 767.98px) {
+            .tripmate-navbar {
+                padding: 10px 0;
+            }
+
+            .tripmate-navbar .container-fluid {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+
+            .tripmate-brand {
+                margin-left: 0;
+            }
+
+            .tripmate-navbar .navbar-collapse {
+                padding-top: 12px;
+            }
+
+            .tripmate-navbar .navbar-nav {
+                gap: 3px;
+            }
+
+            .tripmate-auth-actions {
+                margin: 10px 0 2px;
+                justify-content: flex-start;
+                gap: 10px;
+            }
+
             .account-menu {
                 margin-top: 10px;
                 width: fit-content;
@@ -137,13 +263,15 @@
 
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom shadow-sm mb-3">
+        <nav class="navbar navbar-expand-md navbar-light tripmate-navbar">
             <div class="container-fluid">
 
-                <a class="navbar-brand fw-bold"
+                <a class="navbar-brand tripmate-brand fw-bold"
                    asp-controller="Home"
-                   asp-action="Index">
-                    TripMate
+                   asp-action="Index"
+                   aria-label="TripMate - صفحه اصلی">
+                    <span class="tripmate-brand-mark" aria-hidden="true">✦</span>
+                    <span>TripMate</span>
                 </a>
 
                 <button class="navbar-toggler"
@@ -206,7 +334,7 @@
                         </li>
                     </ul>
 
-                    <ul class="navbar-nav align-items-sm-center">
+                    <ul class="navbar-nav tripmate-auth-actions">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item dropdown">
@@ -265,7 +393,7 @@
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link"
+                                <a class="tripmate-login-link"
                                    asp-controller="Account"
                                    asp-action="Login">
                                     ورود
@@ -273,7 +401,7 @@
                             </li>
 
                             <li class="nav-item">
-                                <a class="btn btn-primary btn-sm ms-sm-2"
+                                <a class="btn btn-primary tripmate-register-btn"
                                    asp-controller="Account"
                                    asp-action="Register">
                                     ثبت‌نام
