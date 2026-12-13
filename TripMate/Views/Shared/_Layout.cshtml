@@ -1,11 +1,19 @@
 ﻿@using TripMate.Models
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using TripMate.Data
 @inject UserManager<ApplicationUser> UserManager
+@inject ApplicationDbContext DbContext
 
 @{
     var currentUser = User.Identity?.IsAuthenticated == true
         ? await UserManager.GetUserAsync(User)
         : null;
+
+    var pendingInvitationsCount = currentUser == null
+        ? 0
+        : await DbContext.TripInvitations.CountAsync(i =>
+            i.InvitedUserId == currentUser.Id && i.Status == "Pending");
 
     string displayName = !string.IsNullOrWhiteSpace(currentUser?.FullName)
         ? currentUser.FullName
@@ -92,6 +100,27 @@
                 margin: 0;
             }
 
+        .invitation-nav-link {
+            position: relative;
+            display: inline-block;
+        }
+
+        .invitation-count-badge {
+            position: absolute;
+            top: -3px;
+            left: -12px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #dc3545;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 18px;
+            text-align: center;
+        }
+
         @@media (max-width: 575.98px) {
             .account-menu {
                 margin-top: 10px;
@@ -152,10 +181,17 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link"
+                                <a class="nav-link invitation-nav-link"
                                    asp-controller="TripInvitations"
                                    asp-action="MyInvitations">
                                     دعوت‌نامه‌ها
+                                    @if (pendingInvitationsCount > 0)
+                                    {
+                                        <span class="invitation-count-badge"
+                                              aria-label="@pendingInvitationsCount دعوت‌نامه در انتظار پاسخ">
+                                            @pendingInvitationsCount
+                                        </span>
+                                    }
                                 </a>
                             </li>
                         }
