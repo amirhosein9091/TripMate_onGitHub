@@ -106,7 +106,8 @@ await using (var scope = app.Services.CreateAsyncScope())
         }
 
         await userManager.SetLockoutEndDateAsync(admin, null);
-        await userManager.SetAccessFailedCountAsync(admin, 0);
+        //await userManager.SetAccessFailedCountAsync(admin, 0);
+        await userManager.ResetAccessFailedCountAsync(admin);
 
         if (!await userManager.IsInRoleAsync(admin, adminRole))
         {
