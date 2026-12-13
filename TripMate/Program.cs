@@ -57,43 +57,61 @@ await using (var scope = app.Services.CreateAsyncScope())
 
     if (string.IsNullOrWhiteSpace(adminPassword))
     {
-        logger.LogWarning(
-            "Admin account was not seeded. Set AdminAccount__Password in the hosting environment.");
+        logger.LogWarning("Admin account was not seeded. Set AdminAccount__Password in the hosting environment.");
     }
     else
     {
-        var admin = await userManager.FindByEmailAsync(adminEmail);
+        var admin = await userManager.FindByNameAsync(adminUserName)
+                    ?? await userManager.FindByEmailAsync(adminEmail);
+
         if (admin == null)
         {
-            admin = await userManager.FindByNameAsync(adminUserName);
-            if (admin != null && !string.Equals(admin.Email, adminEmail, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(
-                    "The admin username is already used by another account.");
-
-            if (admin == null)
+            admin = new ApplicationUser
             {
-                admin = new ApplicationUser
-                {
-                    UserName = adminUserName,
-                    Email = adminEmail,
-                    EmailConfirmed = true,
-                    FullName = "مدیر سیستم"
-                };
+                UserName = adminUserName,
+                Email = adminEmail,
+                EmailConfirmed = true,
+                FullName = "مدیر سیستم"
+            };
+            var createResult = await userManager.CreateAsync(admin, adminPassword);
+            if (!createResult.Succeeded)
+                throw new InvalidOperationException("Could not create the admin account: " +
+                    string.Join("; ", createResult.Errors.Select(e => e.Description)));
+        }
+        else
+        {
+            var emailOwner = await userManager.FindByEmailAsync(adminEmail);
+            if (emailOwner != null && emailOwner.Id != admin.Id)
+                throw new InvalidOperationException("The admin email is already used by another account.");
 
-                var createResult = await userManager.CreateAsync(admin, adminPassword);
-                if (!createResult.Succeeded)
-                    throw new InvalidOperationException(
-                        "Could not create the admin account: " +
-                        string.Join("; ", createResult.Errors.Select(e => e.Description)));
+            admin.UserName = adminUserName;
+            admin.Email = adminEmail;
+            admin.EmailConfirmed = true;
+            admin.FullName ??= "مدیر سیستم";
+
+            var updateResult = await userManager.UpdateAsync(admin);
+            if (!updateResult.Succeeded)
+                throw new InvalidOperationException("Could not update the admin account: " +
+                    string.Join("; ", updateResult.Errors.Select(e => e.Description)));
+
+            if (!await userManager.CheckPasswordAsync(admin, adminPassword))
+            {
+                var resetToken = await userManager.GeneratePasswordResetTokenAsync(admin);
+                var resetResult = await userManager.ResetPasswordAsync(admin, resetToken, adminPassword);
+                if (!resetResult.Succeeded)
+                    throw new InvalidOperationException("Could not reset the admin password: " +
+                        string.Join("; ", resetResult.Errors.Select(e => e.Description)));
             }
         }
+
+        await userManager.SetLockoutEndDateAsync(admin, null);
+        await userManager.SetAccessFailedCountAsync(admin, 0);
 
         if (!await userManager.IsInRoleAsync(admin, adminRole))
         {
             var roleResult = await userManager.AddToRoleAsync(admin, adminRole);
             if (!roleResult.Succeeded)
-                throw new InvalidOperationException(
-                    "Could not assign the Admin role: " +
+                throw new InvalidOperationException("Could not assign the Admin role: " +
                     string.Join("; ", roleResult.Errors.Select(e => e.Description)));
         }
     }

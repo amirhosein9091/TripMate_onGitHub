@@ -33,9 +33,10 @@ namespace TripMate.Controllers
             int tripId,
             string userId)
         {
+            var isAdmin = User.IsInRole("Admin");
             return await _context.Trips.FirstOrDefaultAsync(t =>
                 t.Id == tripId &&
-                (t.OwnerId == userId ||
+                (isAdmin || t.OwnerId == userId ||
                  _context.TripMembers.Any(m =>
                      m.TripId == t.Id &&
                      m.UserId == userId)));
@@ -46,9 +47,10 @@ namespace TripMate.Controllers
             int tripId,
             string userId)
         {
+            var isAdmin = User.IsInRole("Admin");
             return await _context.Trips.FirstOrDefaultAsync(t =>
                 t.Id == tripId &&
-                t.OwnerId == userId);
+                (isAdmin || t.OwnerId == userId));
         }
 
         // دریافت مالک و اعضای ثبت‌شده سفر
@@ -333,7 +335,7 @@ namespace TripMate.Controllers
 
             ViewBag.TripId = trip.Id;
             ViewBag.TripTitle = trip.Title;
-            ViewBag.IsOwner = trip.OwnerId == userId;
+            ViewBag.IsOwner = trip.OwnerId == userId || User.IsInRole("Admin");
 
             return View(expenses);
         }

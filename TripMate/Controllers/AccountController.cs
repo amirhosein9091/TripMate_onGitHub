@@ -66,11 +66,14 @@ namespace TripMate.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
-            var result = await _signInManager.PasswordSignInAsync(
-                model.Email.Trim(),
-                model.Password,
-                model.RememberMe,
-                lockoutOnFailure: true);
+            var loginIdentifier = model.Email.Trim();
+            var user = await _userManager.FindByNameAsync(loginIdentifier)
+                       ?? await _userManager.FindByEmailAsync(loginIdentifier);
+
+            var result = user == null
+                ? Microsoft.AspNetCore.Identity.SignInResult.Failed
+                : await _signInManager.PasswordSignInAsync(user.UserName!, model.Password,
+                    model.RememberMe, lockoutOnFailure: true);
 
             if (result.Succeeded)
                 return RedirectToAction("Index", "Trips");
@@ -96,8 +99,7 @@ namespace TripMate.Controllers
         [StringLength(100)]
         public string FullName { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "ایمیل را وارد کن.")]
-        [EmailAddress(ErrorMessage = "ایمیل معتبر نیست.")]
+        [Required(ErrorMessage = "نام کاربری یا ایمیل را وارد کن.")]
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "رمز عبور را وارد کن.")]

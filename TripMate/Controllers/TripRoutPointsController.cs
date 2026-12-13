@@ -28,9 +28,10 @@ namespace TripMate.Controllers
 
         private async Task<bool> CanAccessTrip(int tripId, string userId)
         {
+            var isAdmin = User.IsInRole("Admin");
             return await _context.Trips.AnyAsync(t =>
                 t.Id == tripId &&
-                (t.OwnerId == userId ||
+                (isAdmin || t.OwnerId == userId ||
                  _context.TripMembers.Any(m =>
                      m.TripId == tripId &&
                      m.UserId == userId)));
@@ -117,7 +118,7 @@ namespace TripMate.Controllers
             ViewBag.Destination = trip.Destination;
             ViewBag.DestinationLatitude = trip.DestinationLatitude;
             ViewBag.DestinationLongitude = trip.DestinationLongitude;
-            ViewBag.IsOwner = trip.OwnerId == userId;
+            ViewBag.IsOwner = trip.OwnerId == userId || User.IsInRole("Admin");
 
             return View(points);
         }

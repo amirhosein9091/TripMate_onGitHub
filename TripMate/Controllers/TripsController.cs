@@ -36,8 +36,9 @@ namespace TripMate.Controllers
             if (userId == null)
                 return null;
 
+            var isAdmin = User.IsInRole("Admin");
             return await _context.Trips.FirstOrDefaultAsync(
-                t => t.Id == id && t.OwnerId == userId);
+                t => t.Id == id && (isAdmin || t.OwnerId == userId));
         }
 
         private static bool IsValidCoordinate(decimal lat, decimal lng) =>
@@ -136,8 +137,10 @@ namespace TripMate.Controllers
             if (userId == null)
                 return Challenge();
 
+            var isAdmin = User.IsInRole("Admin");
             var trips = await _context.Trips
                 .Where(t =>
+                    isAdmin ||
                     t.OwnerId == userId ||
                     _context.TripMembers.Any(m =>
                         m.TripId == t.Id &&
@@ -159,11 +162,12 @@ namespace TripMate.Controllers
             if (userId == null)
                 return Challenge();
 
+            var isAdmin = User.IsInRole("Admin");
             var trip = await _context.Trips
                 .Include(t => t.Owner)
                 .FirstOrDefaultAsync(t =>
                     t.Id == id &&
-                    (t.OwnerId == userId ||
+                    (isAdmin || t.OwnerId == userId ||
                      _context.TripMembers.Any(m =>
                          m.TripId == t.Id &&
                          m.UserId == userId)));
@@ -177,7 +181,7 @@ namespace TripMate.Controllers
                 .OrderBy(m => m.JoinedAt)
                 .ToListAsync();
 
-            ViewBag.IsOwner = trip.OwnerId == userId;
+            ViewBag.IsOwner = trip.OwnerId == userId || User.IsInRole("Admin");
 
             return View(trip);
         }

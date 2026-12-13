@@ -45,7 +45,7 @@ namespace TripMate.Controllers
             if (trip == null)
                 return null;
 
-            if (trip.OwnerId == userId)
+            if (User.IsInRole("Admin") || trip.OwnerId == userId)
                 return trip;
 
             var isMember = await _context.TripMembers
@@ -62,6 +62,9 @@ namespace TripMate.Controllers
 
             if (userId == null)
                 return false;
+
+            if (User.IsInRole("Admin"))
+                return await _context.Trips.AnyAsync(t => t.Id == tripId);
 
             return await _context.Trips
                 .AnyAsync(t =>

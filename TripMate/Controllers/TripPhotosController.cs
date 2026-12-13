@@ -48,11 +48,12 @@ namespace TripMate.Controllers
 
         private async Task<Trip?> GetAccessibleTrip(int tripId, string userId)
         {
+            var isAdmin = User.IsInRole("Admin");
             return await _context.Trips
                 .AsNoTracking()
                 .FirstOrDefaultAsync(t =>
                     t.Id == tripId &&
-                    (t.OwnerId == userId ||
+                    (isAdmin || t.OwnerId == userId ||
                      _context.TripMembers.Any(m =>
                          m.TripId == t.Id &&
                          m.UserId == userId)));
@@ -114,7 +115,7 @@ namespace TripMate.Controllers
             ViewBag.TripId = trip.Id;
             ViewBag.TripTitle = trip.Title;
             ViewBag.CurrentUserId = userId;
-            ViewBag.IsOwner = trip.OwnerId == userId;
+            ViewBag.IsOwner = trip.OwnerId == userId || User.IsInRole("Admin");
 
             return View(photos);
         }
@@ -301,7 +302,7 @@ namespace TripMate.Controllers
             if (trip == null)
                 return NotFound();
 
-            if (trip.OwnerId != userId && photo.UserId != userId)
+            if (trip.OwnerId != userId && photo.UserId != userId && !User.IsInRole("Admin"))
                 return Forbid();
 
             var tripId = photo.TripId;

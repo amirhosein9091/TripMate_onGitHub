@@ -38,7 +38,7 @@ namespace TripMate.Controllers
             if (trip == null)
                 return null;
 
-            if (trip.OwnerId == userId)
+            if (User.IsInRole("Admin") || trip.OwnerId == userId)
                 return trip;
 
             var isMember = await _context.TripMembers
@@ -69,7 +69,8 @@ namespace TripMate.Controllers
             Trip trip,
             string userId)
         {
-            return trip.OwnerId == userId ||
+            return User.IsInRole("Admin") ||
+                   trip.OwnerId == userId ||
                    item.AddedByUserId == userId;
         }
 
@@ -113,7 +114,7 @@ namespace TripMate.Controllers
 
             ViewBag.TripId = tripId;
             ViewBag.TripTitle = trip.Title;
-            ViewBag.IsOwner = trip.OwnerId == userId;
+            ViewBag.IsOwner = trip.OwnerId == userId || User.IsInRole("Admin");
 
             return View(items);
         }

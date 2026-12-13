@@ -27,8 +27,9 @@ namespace TripMate.Controllers
         {
             var userId = _userManager.GetUserId(User);
 
+            var isAdmin = User.IsInRole("Admin");
             var trip = await _context.Trips.FirstOrDefaultAsync(
-                t => t.Id == tripId && t.OwnerId == userId);
+                t => t.Id == tripId && (isAdmin || t.OwnerId == userId));
 
             if (trip == null)
                 return NotFound();
@@ -46,8 +47,9 @@ namespace TripMate.Controllers
         {
             var userId = _userManager.GetUserId(User);
 
+            var isAdmin = User.IsInRole("Admin");
             var trip = await _context.Trips.FirstOrDefaultAsync(
-                t => t.Id == tripId && t.OwnerId == userId);
+                t => t.Id == tripId && (isAdmin || t.OwnerId == userId));
 
             if (trip == null)
                 return NotFound();
@@ -130,7 +132,7 @@ namespace TripMate.Controllers
                 return NotFound();
 
             // فقط مالک سفر اجازه حذف عضو را دارد
-            if (member.Trip.OwnerId != userId)
+            if (member.Trip.OwnerId != userId && !User.IsInRole("Admin"))
                 return Forbid();
 
             // جلوگیری از حذف مالک به‌عنوان عضو

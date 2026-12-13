@@ -46,7 +46,7 @@ namespace TripMate.Controllers
                 return NotFound();
 
             // فقط سازنده سفر اجازه ارسال دعوت‌نامه دارد.
-            if (trip.OwnerId != currentUser.Id)
+            if (trip.OwnerId != currentUser.Id && !User.IsInRole("Admin"))
                 return Forbid();
 
             var invitedUser =
@@ -238,7 +238,7 @@ namespace TripMate.Controllers
                 return NotFound();
 
             // فقط مالک سفر می‌تواند وضعیت دعوت‌نامه‌ها را ببیند.
-            if (trip.OwnerId != currentUser.Id)
+            if (trip.OwnerId != currentUser.Id && !User.IsInRole("Admin"))
                 return Forbid();
 
             var invitations = await _context.TripInvitations
@@ -270,7 +270,7 @@ namespace TripMate.Controllers
                 return NotFound();
 
             // فقط مالک سفر اجازه لغو دعوت‌نامه را دارد.
-            if (invitation.Trip.OwnerId != currentUser.Id)
+            if (invitation.Trip.OwnerId != currentUser.Id && !User.IsInRole("Admin"))
                 return Forbid();
 
             // فقط دعوت‌نامه‌های در انتظار پاسخ قابل لغو هستند.
