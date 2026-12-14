@@ -1,6 +1,506 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "حریم خصوصی";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<style>
+    .privacy-page {
+        --privacy-ink: #173247;
+        --privacy-muted: #647887;
+        --privacy-line: #e3ebef;
+        --privacy-mint: #35bca9;
+        color: var(--privacy-ink);
+        direction: rtl;
+        padding: 28px 0 64px;
+    }
+
+    .privacy-hero {
+        position: relative;
+        overflow: hidden;
+        padding: clamp(28px, 5vw, 52px);
+        border-radius: 24px;
+        background: linear-gradient(125deg, #102d43 0%, #17445a 65%, #1b5963 100%);
+        color: #fff;
+        box-shadow: 0 18px 45px rgba(16, 45, 67, .13);
+    }
+
+    .privacy-hero::after {
+        position: absolute;
+        left: -70px;
+        bottom: -150px;
+        width: 330px;
+        height: 330px;
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 50%;
+        content: "";
+        box-shadow: 0 0 0 35px rgba(255,255,255,.035), 0 0 0 75px rgba(255,255,255,.025);
+        pointer-events: none;
+    }
+
+    .privacy-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 18px;
+        color: #9ce8dc;
+        font-size: .82rem;
+        font-weight: 700;
+        letter-spacing: .02em;
+    }
+
+    .privacy-eyebrow::before {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--privacy-mint);
+        content: "";
+    }
+
+    .privacy-hero h1 {
+        max-width: 700px;
+        margin: 0 0 14px;
+        color: #fff;
+        font-size: clamp(1.8rem, 4vw, 2.65rem);
+        font-weight: 800;
+        line-height: 1.55;
+    }
+
+    .privacy-hero p {
+        max-width: 720px;
+        margin: 0;
+        color: rgba(240, 248, 250, .82);
+        font-size: 1rem;
+        line-height: 2.1;
+    }
+
+    .privacy-updated {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 25px;
+        padding: 8px 13px;
+        border: 1px solid rgba(255,255,255,.17);
+        border-radius: 999px;
+        background: rgba(255,255,255,.08);
+        color: #e5f4f3;
+        font-size: .8rem;
+    }
+
+    .privacy-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        align-items: start;
+        gap: 28px;
+        margin-top: 28px;
+    }
+
+    .privacy-content {
+        min-width: 0;
+    }
+
+    .privacy-section {
+        scroll-margin-top: 24px;
+        margin-bottom: 18px;
+        padding: clamp(21px, 3vw, 30px);
+        border: 1px solid var(--privacy-line);
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 7px 22px rgba(24, 55, 73, .035);
+    }
+
+    .privacy-section h2 {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 15px;
+        color: var(--privacy-ink);
+        font-size: 1.12rem;
+        font-weight: 800;
+        line-height: 1.8;
+    }
+
+    .privacy-section h2 span {
+        display: inline-flex;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: #e8f7f4;
+        color: #168d80;
+        font-size: .85rem;
+        font-weight: 800;
+    }
+
+    .privacy-section p,
+    .privacy-section li {
+        color: #536978;
+        font-size: .94rem;
+        line-height: 2.15;
+    }
+
+    .privacy-section p:last-child {
+        margin-bottom: 0;
+    }
+
+    .privacy-section ul {
+        display: grid;
+        gap: 7px;
+        margin: 12px 0 0;
+        padding-right: 20px;
+    }
+
+    .privacy-section li::marker {
+        color: var(--privacy-mint);
+    }
+
+    .privacy-section strong {
+        color: #24465a;
+        font-weight: 750;
+    }
+
+    .privacy-note {
+        margin-top: 16px;
+        padding: 14px 16px;
+        border-right: 3px solid var(--privacy-mint);
+        border-radius: 10px;
+        background: #f0faf8;
+        color: #42645f;
+        font-size: .88rem;
+        line-height: 2;
+    }
+
+    .privacy-toc {
+        position: sticky;
+        top: 22px;
+        padding: 20px 17px;
+        border: 1px solid var(--privacy-line);
+        border-radius: 18px;
+        background: #fff;
+    }
+
+    .privacy-toc h2 {
+        margin: 0 0 13px;
+        color: var(--privacy-ink);
+        font-size: .95rem;
+        font-weight: 800;
+    }
+
+    .privacy-toc a {
+        display: block;
+        padding: 8px 10px;
+        border-radius: 8px;
+        color: #607583;
+        font-size: .82rem;
+        line-height: 1.8;
+        text-decoration: none;
+        transition: background-color .18s ease, color .18s ease;
+    }
+
+    .privacy-toc a:hover,
+    .privacy-toc a:focus-visible {
+        background: #edf8f6;
+        color: #137f74;
+        outline: none;
+    }
+
+    .privacy-contact {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 22px;
+        border: 1px solid #d8eee9;
+        border-radius: 17px;
+        background: linear-gradient(120deg, #f1faf8, #f8fbfc);
+    }
+
+    .privacy-contact-mark {
+        display: inline-flex;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 42px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 13px;
+        background: #dff4ef;
+        color: #168d80;
+        font-size: 1.2rem;
+    }
+
+    .privacy-contact h2 {
+        margin: 0 0 5px;
+        color: var(--privacy-ink);
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    .privacy-contact p {
+        margin: 0;
+        color: #5b727f;
+        font-size: .9rem;
+        line-height: 2;
+    }
+
+    @@media (max-width: 900px) {
+        .privacy-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .privacy-toc {
+            position: static;
+            order: -1;
+        }
+
+        .privacy-toc nav {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 2px 8px;
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .privacy-page {
+            padding-top: 14px;
+        }
+
+        .privacy-hero {
+            border-radius: 18px;
+        }
+
+        .privacy-section {
+            border-radius: 15px;
+        }
+
+        .privacy-toc nav {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .privacy-toc a {
+            transition: none;
+        }
+    }
+</style>
+
+<div class="privacy-page">
+    <section class="privacy-hero" aria-labelledby="privacy-title">
+        <div class="privacy-eyebrow">اعتماد و شفافیت در TripMate</div>
+        <h1 id="privacy-title">حریم خصوصی شما، بخشی از سفر ماست.</h1>
+        <p>
+            در TripMate اطلاعاتی را که برای برنامه‌ریزی و مدیریت سفرهای گروهی لازم است
+            ثبت می‌کنید. این سیاست توضیح می‌دهد چه اطلاعاتی در سرویس استفاده می‌شود،
+            چرا به آن‌ها نیاز داریم و چه انتخاب‌هایی درباره آن‌ها دارید.
+        </p>
+        <div class="privacy-updated">
+            <span aria-hidden="true">◷</span>
+            آخرین به‌روزرسانی: ۲۳ آذر ۱۴۰۵
+        </div>
+    </section>
+
+    <div class="privacy-layout">
+        <aside class="privacy-toc" aria-label="فهرست بخش‌های سیاست حریم خصوصی">
+            <h2>در این صفحه</h2>
+            <nav>
+                <a href="#scope">۱. دامنه سیاست</a>
+                <a href="#collected">۲. اطلاعاتی که دریافت می‌کنیم</a>
+                <a href="#usage">۳. نحوه استفاده از اطلاعات</a>
+                <a href="#visibility">۴. دسترسی اعضای سفر</a>
+                <a href="#sharing">۵. اشتراک‌گذاری اطلاعات</a>
+                <a href="#cookies">۶. کوکی‌ها و اطلاعات فنی</a>
+                <a href="#security">۷. امنیت اطلاعات</a>
+                <a href="#retention">۸. نگهداری و حذف اطلاعات</a>
+                <a href="#rights">۹. حقوق و انتخاب‌های شما</a>
+                <a href="#children">۱۰. حریم خصوصی کودکان</a>
+                <a href="#changes">۱۱. تغییرات این سیاست</a>
+                <a href="#contact">۱۲. ارتباط با ما</a>
+            </nav>
+        </aside>
+
+        <div class="privacy-content">
+            <section class="privacy-section" id="scope">
+                <h2><span>۰۱</span> دامنه این سیاست</h2>
+                <p>
+                    این سیاست درباره اطلاعاتی است که هنگام استفاده از وب‌سایت و قابلیت‌های
+                    TripMate در اختیار سرویس قرار می‌دهید یا در جریان استفاده از آن
+                    ایجاد می‌شود. استفاده از سرویس به معنی آگاهی شما از مفاد این سیاست
+                    است. اگر با این شرایط موافق نیستید، از ثبت اطلاعات شخصی در سرویس
+                    خودداری کنید.
+                </p>
+            </section>
+
+            <section class="privacy-section" id="collected">
+                <h2><span>۰۲</span> چه اطلاعاتی دریافت می‌کنیم؟</h2>
+                <p>بسته به قابلیت‌هایی که استفاده می‌کنید، ممکن است این دسته از اطلاعات ثبت شوند:</p>
+                <ul>
+                    <li><strong>اطلاعات حساب:</strong> نام و نام خانوادگی، نشانی ایمیل، نام کاربری و اطلاعات لازم برای ورود و احراز هویت.</li>
+                    <li><strong>اطلاعات سفر:</strong> عنوان و توضیحات سفر، مبدأ، مقصد، تاریخ‌ها و مختصات جغرافیایی ثبت‌شده برای مبدأ یا مقصد.</li>
+                    <li><strong>اطلاعات مسیر:</strong> نام مکان‌ها، توضیحات، ترتیب بازدید، زمان برنامه‌ریزی‌شده و مختصات نقاط مسیر.</li>
+                    <li><strong>اطلاعات اعضا و دعوت‌نامه‌ها:</strong> شناسه حساب اعضا، نام نمایشی، فرستنده و گیرنده دعوت‌نامه، وضعیت دعوت و زمان‌های مرتبط.</li>
+                    <li><strong>اطلاعات مالی سفر:</strong> عنوان و مبلغ هزینه‌ها، توضیحات، تاریخ، پرداخت‌کننده، روش تقسیم و سهم ثبت‌شده برای اعضا. این اطلاعات برای ثبت و تسویه هزینه‌های گروهی استفاده می‌شوند و به‌معنای دریافت اطلاعات کارت بانکی نیستند.</li>
+                    <li><strong>فهرست وسایل:</strong> نام و توضیحات وسیله، تعداد، وضعیت آماده‌سازی و عضو مسئول آن.</li>
+                    <li><strong>رأی‌گیری مقصد:</strong> گزینه‌های مقصد و رأی ثبت‌شده توسط حساب کاربری.</li>
+                    <li><strong>تصاویر سفر:</strong> فایل عکس، نام فایل، توضیح یا عنوان عکس، شناسه بارگذاری‌کننده و زمان بارگذاری.</li>
+                    <li><strong>اطلاعات فنی:</strong> اطلاعاتی که ممکن است برای ارائه و عیب‌یابی سرویس در سطح سرور یا میزبان ثبت شود؛ مانند زمان درخواست، نشانی IP، نوع مرورگر و گزارش خطا. جزئیات این دسته به تنظیمات زیرساخت میزبان وابسته است.</li>
+                </ul>
+                <div class="privacy-note">
+                    لطفاً اطلاعات حساس یا غیرضروری خود و دیگران را در توضیحات سفر، فهرست‌ها،
+                    تصاویر یا سایر بخش‌های اشتراکی وارد نکنید.
+                </div>
+            </section>
+
+            <section class="privacy-section" id="usage">
+                <h2><span>۰۳</span> از اطلاعات شما چگونه استفاده می‌کنیم؟</h2>
+                <ul>
+                    <li>ایجاد حساب، ورود امن و مدیریت نشست کاربری.</li>
+                    <li>ساخت سفرها و نمایش اطلاعات مرتبط به صاحب سفر و اعضای مجاز آن.</li>
+                    <li>ارسال و مدیریت دعوت‌نامه‌ها و عضویت در سفرهای گروهی.</li>
+                    <li>برنامه‌ریزی مسیر، ثبت نقاط بازدید و نگهداری اطلاعات مبدأ و مقصد.</li>
+                    <li>مدیریت هزینه‌ها، سهم اعضا، فهرست وسایل و رأی‌گیری مقصد.</li>
+                    <li>ذخیره، نمایش و مدیریت تصاویر آلبوم سفر.</li>
+                    <li>رسیدگی به خطاها، حفظ پایداری سرویس و بررسی رخدادهای امنیتی.</li>
+                </ul>
+                <p>
+                    اطلاعات حساب و سفر برای اهدافی غیرمرتبط با ارائه و نگهداری قابلیت‌های
+                    TripMate استفاده نمی‌شوند، مگر در مواردی که قانون الزام کند یا برای
+                    حفاظت از حقوق و امنیت سرویس ضرورت داشته باشد.
+                </p>
+            </section>
+
+            <section class="privacy-section" id="visibility">
+                <h2><span>۰۴</span> چه کسانی اطلاعات سفر را می‌بینند؟</h2>
+                <p>
+                    TripMate برای همکاری گروهی طراحی شده است. بنابراین بخشی از اطلاعات
+                    هر سفر، از جمله جزئیات برنامه، اعضا، هزینه‌ها، فهرست وسایل، رأی‌ها
+                    و تصاویر، ممکن است برای صاحب سفر و اعضایی که به آن سفر دسترسی دارند
+                    قابل مشاهده باشد. نوع دسترسی به قابلیت مورد استفاده و مجوزهای همان
+                    بخش بستگی دارد.
+                </p>
+                <p>
+                    پیش از افزودن اطلاعات یا تصویر، در نظر بگیرید که اعضای همان سفر
+                    ممکن است بتوانند آن را مشاهده کنند. اطلاعات ورود و رمز عبور حساب
+                    نباید با سایر اعضا به اشتراک گذاشته شود.
+                </p>
+            </section>
+
+            <section class="privacy-section" id="sharing">
+                <h2><span>۰۵</span> اشتراک‌گذاری اطلاعات با اشخاص ثالث</h2>
+                <p>
+                    اطلاعات سفر برای نمایش و همکاری میان کاربران همان سفر در اختیار
+                    اعضای دارای دسترسی قرار می‌گیرد. همچنین ارائه سرویس ممکن است به
+                    زیرساخت میزبانی، پایگاه داده و خدمات فنی وابسته باشد؛ این ارائه‌دهندگان
+                    در حدی که برای میزبانی، نگهداری یا پشتیبانی سرویس لازم است ممکن است
+                    داده‌های مرتبط را پردازش کنند.
+                </p>
+                <p>
+                    اطلاعات شخصی شما برای فروش در نظر گرفته نشده است. در صورت وجود
+                    الزام قانونی، دستور مرجع صالح یا ضرورت رسیدگی به سوءاستفاده و
+                    حفاظت از امنیت کاربران، ممکن است اطلاعات مرتبط در حدود مجاز قانونی
+                    ارائه شود.
+                </p>
+                <p>
+                    اگر قابلیت یا یکپارچه‌سازی بیرونی جدیدی به TripMate اضافه شود که
+                    مستلزم انتقال اطلاعات باشد، اطلاعات مربوط به آن باید پیش از استفاده
+                    در همین سیاست یا توضیحات همان قابلیت مشخص شود.
+                </p>
+            </section>
+
+            <section class="privacy-section" id="cookies">
+                <h2><span>۰۶</span> کوکی‌ها و اطلاعات فنی</h2>
+                <p>
+                    برای حفظ وضعیت ورود و کارکرد قابلیت‌های احراز هویت، برنامه از
+                    کوکی‌های ضروری نشست و احراز هویت استفاده می‌کند. غیرفعال‌کردن این
+                    کوکی‌ها ممکن است مانع ورود یا استفاده صحیح از بخش‌های نیازمند حساب
+                    کاربری شود.
+                </p>
+                <p>
+                    مرورگر و زیرساخت میزبانی نیز ممکن است اطلاعات فنی لازم برای برقراری
+                    ارتباط، تشخیص خطا و امنیت درخواست‌ها را پردازش کنند. تنظیمات ذخیره‌سازی
+                    یا کوکی‌های اختیاری مرورگر می‌تواند بر تجربه استفاده از سایت اثر بگذارد.
+                </p>
+            </section>
+
+            <section class="privacy-section" id="security">
+                <h2><span>۰۷</span> امنیت اطلاعات</h2>
+                <p>
+                    TripMate از سازوکارهای احراز هویت مبتنی بر ASP.NET Core Identity
+                    و کنترل دسترسی در بخش‌های نیازمند ورود استفاده می‌کند. تصاویر سفر
+                    در مسیر داده برنامه نگهداری می‌شوند و نمایش آن‌ها از طریق بخش
+                    کنترل‌شده برنامه انجام می‌شود.
+                </p>
+                <p>
+                    با وجود رعایت تدابیر فنی و تلاش برای محدودکردن دسترسی غیرمجاز،
+                    انتقال و نگهداری اطلاعات در اینترنت بدون ریسک نیست و امنیت مطلق
+                    قابل تضمین نیست. شما نیز مسئول حفظ محرمانگی رمز عبور و استفاده
+                    از دستگاه امن برای ورود به حساب خود هستید.
+                </p>
+            </section>
+
+            <section class="privacy-section" id="retention">
+                <h2><span>۰۸</span> نگهداری و حذف اطلاعات</h2>
+                <p>
+                    اطلاعات تا زمانی که برای ارائه قابلیت‌های حساب و سفر، نگهداری سوابق
+                    مرتبط یا انجام تعهدات قانونی و امنیتی لازم باشد نگهداری می‌شوند.
+                    مدت نگهداری یکسانی برای همه انواع داده وجود ندارد و به نوع اطلاعات،
+                    وضعیت سفر و الزامات فنی یا قانونی بستگی دارد.
+                </p>
+                <p>
+                    حذف یک تصویر یا سفر از طریق قابلیت مربوط، در صورت ارائه آن قابلیت،
+                    با حذف حساب کاربری یکسان نیست. نسخه‌های پشتیبان یا سوابق فنی ممکن
+                    است تا پایان چرخه نگهداری مربوط باقی بمانند.
+                </p>
+            </section>
+
+            <section class="privacy-section" id="rights">
+                <h2><span>۰۹</span> حقوق و انتخاب‌های شما</h2>
+                <p>با رعایت قوانین قابل اجرا و محدودیت‌های فنی سرویس، می‌توانید:</p>
+                <ul>
+                    <li>در زمان ثبت اطلاعات، از ارائه داده‌های غیرضروری خودداری کنید.</li>
+                    <li>اطلاعاتی را که قابلیت ویرایش آن در سرویس فراهم شده است اصلاح کنید.</li>
+                    <li>درخواست بررسی، دسترسی، اصلاح یا حذف اطلاعات مرتبط با حساب خود را به مسئول سرویس ارائه دهید.</li>
+                    <li>در صورت مشاهده دسترسی یا استفاده مشکوک، موضوع را به مسئول سرویس اطلاع دهید.</li>
+                </ul>
+                <p>
+                    ممکن است برای بررسی درخواست، احراز هویت شما لازم باشد. برخی اطلاعات
+                    نیز ممکن است به دلیل ارتباط با سفر گروهی، حقوق سایر اعضا، الزامات
+                    قانونی یا سوابق امنیتی فوراً قابل حذف نباشند.
+                </p>
+            </section>
+
+            <section class="privacy-section" id="children">
+                <h2><span>۱۰</span> حریم خصوصی کودکان</h2>
+                <p>
+                    TripMate برای مدیریت سفرهای گروهی طراحی شده است و از کاربران
+                    می‌خواهیم بدون اجازه و نظارت لازم، اطلاعات شخصی کودکان یا تصاویر
+                    قابل شناسایی آن‌ها را در سفرها و آلبوم‌های گروهی بارگذاری نکنند.
+                    والدین یا سرپرستان قانونی در صورت مشاهده ثبت اطلاعات کودک بدون
+                    مجوز لازم، می‌توانند درخواست بررسی آن را مطرح کنند.
+                </p>
+            </section>
+
+            <section class="privacy-section" id="changes">
+                <h2><span>۱۱</span> تغییرات این سیاست</h2>
+                <p>
+                    ممکن است با اضافه‌شدن قابلیت‌ها، تغییر الزامات قانونی یا تغییر
+                    شیوه پردازش اطلاعات، این سیاست به‌روزرسانی شود. نسخه جدید از همین
+                    صفحه منتشر می‌شود و تاریخ آخرین به‌روزرسانی در ابتدای صفحه درج
+                    خواهد شد. ادامه استفاده از سرویس پس از انتشار تغییرات، تابع نسخه
+                    به‌روزشده سیاست و قوانین قابل اجرا خواهد بود.
+                </p>
+            </section>
+
+            <section class="privacy-contact" id="contact">
+                <div class="privacy-contact-mark" aria-hidden="true">✉</div>
+                <div>
+                    <h2>درخواست یا پرسشی درباره حریم خصوصی دارید؟</h2>
+                    <p>
+                        برای درخواست دسترسی، اصلاح یا حذف اطلاعات و گزارش نگرانی‌های
+                        مرتبط با حریم خصوصی، موضوع را از طریق راه ارتباطی رسمی مدیر
+                        سرویس TripMate پیگیری کنید. برای بررسی درخواست ممکن است اطلاعات
+                        لازم جهت شناسایی حساب از شما خواسته شود.
+                    </p>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
