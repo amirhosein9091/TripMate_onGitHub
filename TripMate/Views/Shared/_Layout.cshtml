@@ -1,4 +1,4 @@
-﻿@using TripMate.Models
+@using TripMate.Models
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 @using TripMate.Data
@@ -41,162 +41,239 @@
 
     <style>
         .tripmate-navbar {
-            background: rgba(255, 255, 255, .97);
-            border-bottom: 1px solid #e8edf4;
-            box-shadow: 0 5px 24px rgba(20, 42, 75, .07);
-            padding: 12px 0;
-            margin-bottom: 24px !important;
+            --tripmate-night: #102b3f;
+            --tripmate-night-soft: #18394e;
+            --tripmate-mint: #54d6c1;
+            --tripmate-text: #e8f1f4;
+            position: relative;
+            z-index: 20;
+            min-height: 82px;
+            padding: 14px 0;
+            margin-bottom: 28px !important;
+            background: var(--tripmate-night);
+            border-bottom: 3px solid var(--tripmate-mint);
+            box-shadow: 0 8px 26px rgba(13, 35, 51, .13);
         }
 
         .tripmate-navbar .container-fluid {
-            max-width: 1440px;
-            padding-left: 28px;
-            padding-right: 28px;
+            width: min(100% - 48px, 1360px);
+            max-width: 1360px;
+            padding: 0;
         }
 
         .tripmate-brand {
             display: inline-flex;
             align-items: center;
-            gap: 10px;
-            color: #173b67 !important;
-            font-size: 1.35rem;
-            letter-spacing: -.4px;
-            margin-left: 28px;
+            gap: 11px;
+            margin: 0 0 0 34px;
+            padding: 4px 0;
+            color: #fff !important;
+            font-size: 1.38rem;
+            font-weight: 750;
+            letter-spacing: -.5px;
+            white-space: nowrap;
+        }
+
+        .tripmate-brand:hover {
+            color: #fff !important;
         }
 
         .tripmate-brand-mark {
-            width: 38px;
-            height: 38px;
             display: inline-flex;
+            width: 42px;
+            height: 42px;
             align-items: center;
             justify-content: center;
-            border-radius: 12px;
-            color: #fff;
-            background: linear-gradient(135deg, #2878c8, #174477);
-            box-shadow: 0 5px 12px rgba(31, 99, 166, .22);
-            font-size: 19px;
+            border: 1px solid rgba(84, 214, 193, .55);
+            border-radius: 13px;
+            background: var(--tripmate-night-soft);
+            color: var(--tripmate-mint);
+            font-size: 23px;
+            line-height: 1;
         }
 
         .tripmate-navbar .navbar-nav {
+            align-items: center;
             gap: 7px;
         }
 
         .tripmate-navbar .navbar-nav .nav-link {
-            color: #53657b;
+            position: relative;
+            display: inline-flex;
+            min-height: 42px;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 14px;
+            border-radius: 9px;
+            color: rgba(232, 241, 244, .82);
+            font-size: .94rem;
             font-weight: 500;
-            border-radius: 10px;
-            padding: 10px 14px;
+            white-space: nowrap;
             transition: color .18s ease, background-color .18s ease;
         }
 
         .tripmate-navbar .navbar-nav .nav-link:hover,
-        .tripmate-navbar .navbar-nav .nav-link:focus {
-            color: #175a9e;
-            background: #edf5fd;
+        .tripmate-navbar .navbar-nav .nav-link:focus-visible {
+            background: rgba(255, 255, 255, .09);
+            color: #fff;
+        }
+
+        .tripmate-navbar .navbar-nav .nav-link:focus-visible,
+        .tripmate-brand:focus-visible,
+        .tripmate-auth-actions a:focus-visible,
+        .account-menu:focus-visible {
+            outline: 2px solid var(--tripmate-mint);
+            outline-offset: 3px;
         }
 
         .tripmate-navbar .navbar-nav .nav-link.active {
-            color: #175a9e;
-            background: #edf5fd;
-            font-weight: 700;
+            color: var(--tripmate-mint);
         }
 
         .tripmate-navbar .navbar-toggler {
-            border: 1px solid #dce5ef;
+            padding: 8px 10px;
+            border: 1px solid rgba(255, 255, 255, .24);
             border-radius: 10px;
-            padding: 7px 10px;
+            box-shadow: none;
+        }
+
+        .tripmate-navbar .navbar-toggler:focus {
+            box-shadow: 0 0 0 3px rgba(84, 214, 193, .2);
+        }
+
+        .tripmate-navbar .navbar-toggler-icon {
+            filter: invert(1);
         }
 
         .tripmate-auth-actions {
             display: flex;
             align-items: center;
             gap: 12px;
-            margin-right: 18px;
+            margin-right: 22px;
         }
 
         .tripmate-auth-actions .btn {
-            min-height: 40px;
-            padding: 8px 18px;
+            min-height: 42px;
+            padding: 9px 19px;
             border-radius: 10px;
-            font-weight: 600;
+            font-size: .93rem;
+            font-weight: 700;
         }
 
         .tripmate-login-link {
-            color: #31516f !important;
+            display: inline-flex;
+            min-height: 42px;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 13px;
+            color: var(--tripmate-text) !important;
             text-decoration: none;
-            padding: 9px 12px;
+            border-radius: 9px;
+            transition: background-color .18s ease;
+        }
+
+        .tripmate-login-link:hover {
+            background: rgba(255, 255, 255, .09);
         }
 
         .tripmate-register-btn {
-            border: 0;
-            background: linear-gradient(135deg, #2878c8, #18558f);
-            box-shadow: 0 4px 10px rgba(31, 99, 166, .18);
+            border: 1px solid var(--tripmate-mint);
+            background: var(--tripmate-mint);
+            color: #103447;
+            box-shadow: none;
+            transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
         }
 
         .tripmate-register-btn:hover {
-            background: linear-gradient(135deg, #216bb5, #124879);
+            border-color: #75e2d0;
+            background: #75e2d0;
+            color: #103447;
             transform: translateY(-1px);
         }
 
         .account-menu {
             display: flex;
+            min-height: 52px;
             align-items: center;
             gap: 10px;
-            border: 1px solid #e5e7eb;
+            padding: 5px 12px 5px 14px;
+            border: 1px solid rgba(255, 255, 255, .17);
             border-radius: 12px;
-            padding: 7px 12px;
-            background: #fff;
-            color: #212529;
+            background: rgba(255, 255, 255, .07);
+            color: #fff;
             text-decoration: none;
+            transition: background-color .18s ease, border-color .18s ease;
         }
 
-            .account-menu:hover,
-            .account-menu:focus {
-                background: #f8f9fa;
-                color: #212529;
-            }
+        .account-menu:hover,
+        .account-menu:focus {
+            border-color: rgba(84, 214, 193, .5);
+            background: rgba(255, 255, 255, .12);
+            color: #fff;
+        }
+
+        .account-menu::after {
+            margin-right: 3px;
+            color: var(--tripmate-mint);
+        }
 
         .account-avatar {
-            width: 40px;
-            height: 40px;
-            min-width: 40px;
-            border-radius: 50%;
             display: flex;
+            width: 37px;
+            height: 37px;
+            min-width: 37px;
             align-items: center;
             justify-content: center;
-            background: #0d6efd;
-            color: #fff;
-            font-weight: bold;
-            font-size: 18px;
+            border: 1px solid rgba(84, 214, 193, .45);
+            border-radius: 50%;
+            background: #244b5d;
+            color: #8ce8d9;
+            font-size: 16px;
+            font-weight: 700;
         }
 
         .account-info {
             display: flex;
+            max-width: 190px;
             flex-direction: column;
             text-align: right;
-            max-width: 190px;
         }
 
         .account-name {
-            font-weight: 600;
-            font-size: 14px;
+            overflow: hidden;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .account-email {
-            color: #6c757d;
-            font-size: 12px;
-            overflow-wrap: anywhere;
+            overflow: hidden;
+            color: rgba(232, 241, 244, .66);
+            font-size: 11px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .account-dropdown {
             min-width: 240px;
-            padding: 12px;
+            margin-top: 10px !important;
+            padding: 10px;
+            border: 1px solid #e6edf0;
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(16, 43, 63, .15);
             text-align: right;
         }
 
-            .account-dropdown form {
-                margin: 0;
-            }
+        .account-dropdown form {
+            margin: 0;
+        }
+
+        .account-dropdown .dropdown-item {
+            padding: 9px 10px;
+            border-radius: 7px;
+        }
 
         .tripmate-navbar .navbar-nav .invitation-nav-link {
             display: inline-flex;
@@ -208,59 +285,124 @@
         .invitation-count-badge {
             position: static;
             display: inline-flex;
-            align-items: center;
-            justify-content: center;
             min-width: 20px;
             height: 20px;
+            align-items: center;
+            justify-content: center;
             padding: 0 6px;
-            border: 2px solid #fff;
+            border: 1px solid rgba(255, 255, 255, .35);
             border-radius: 999px;
-            background: #dc3545;
+            background: #e45c68;
             color: #fff;
             font-size: 11px;
             font-weight: 700;
             line-height: 1;
             text-align: center;
-            box-shadow: 0 1px 4px rgba(220, 53, 69, .25);
+            box-shadow: none;
             vertical-align: middle;
+        }
+
+        @@media (max-width: 991.98px) {
+            .tripmate-brand {
+                margin-left: 18px;
+            }
+
+            .tripmate-navbar .navbar-nav {
+                gap: 2px;
+            }
+
+            .tripmate-navbar .navbar-nav .nav-link {
+                padding-right: 10px;
+                padding-left: 10px;
+                font-size: .9rem;
+            }
+
+            .tripmate-auth-actions {
+                gap: 8px;
+                margin-right: 12px;
+            }
+
+            .account-info {
+                max-width: 130px;
+            }
         }
 
         @@media (max-width: 767.98px) {
             .tripmate-navbar {
-                padding: 10px 0;
+                min-height: 72px;
+                padding: 11px 0;
+                margin-bottom: 20px !important;
             }
 
             .tripmate-navbar .container-fluid {
-                padding-left: 16px;
-                padding-right: 16px;
+                width: calc(100% - 32px);
             }
 
             .tripmate-brand {
+                gap: 9px;
                 margin-left: 0;
+                font-size: 1.22rem;
+            }
+
+            .tripmate-brand-mark {
+                width: 38px;
+                height: 38px;
+                border-radius: 11px;
+                font-size: 21px;
             }
 
             .tripmate-navbar .navbar-collapse {
-                padding-top: 12px;
+                margin-top: 13px;
+                padding: 12px 0 3px;
+                border-top: 1px solid rgba(255, 255, 255, .12);
             }
 
             .tripmate-navbar .navbar-nav {
+                align-items: stretch;
                 gap: 3px;
             }
 
-            .tripmate-auth-actions {
-                margin: 10px 0 2px;
+            .tripmate-navbar .navbar-nav .nav-link {
+                width: 100%;
                 justify-content: flex-start;
-                gap: 10px;
+                padding: 10px 12px;
+            }
+
+            .tripmate-auth-actions {
+                align-items: stretch;
+                margin: 12px 0 2px;
+                padding-top: 12px;
+                border-top: 1px solid rgba(255, 255, 255, .12);
+                gap: 9px;
+            }
+
+            .tripmate-auth-actions .nav-item {
+                width: fit-content;
             }
 
             .account-menu {
-                margin-top: 10px;
                 width: fit-content;
                 max-width: 100%;
+                margin-top: 4px;
             }
 
             .account-info {
-                max-width: 220px;
+                max-width: min(220px, 52vw);
+            }
+
+            .account-dropdown {
+                margin-top: 6px !important;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .tripmate-navbar *,
+            .tripmate-navbar *::before,
+            .tripmate-navbar *::after {
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
             }
         }
     </style>
@@ -268,7 +410,7 @@
 
 <body>
     <header>
-        <nav class="navbar navbar-expand-md navbar-light tripmate-navbar">
+        <nav class="navbar navbar-expand-md navbar-dark tripmate-navbar" aria-label="ناوبری اصلی">
             <div class="container-fluid">
 
                 <a class="navbar-brand tripmate-brand fw-bold"
@@ -329,7 +471,6 @@
                             </li>
                         }
 
-
                         <li class="nav-item">
                             <a class="nav-link"
                                asp-controller="Home"
@@ -343,7 +484,6 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item dropdown">
-
                                 <a class="account-menu dropdown-toggle"
                                    href="#"
                                    id="accountDropdown"
@@ -356,13 +496,8 @@
                                     </span>
 
                                     <span class="account-info">
-                                        <span class="account-name">
-                                            @displayName
-                                        </span>
-
-                                        <span class="account-email">
-                                            @userEmail
-                                        </span>
+                                        <span class="account-name">@displayName</span>
+                                        <span class="account-email">@userEmail</span>
                                     </span>
                                 </a>
 
