@@ -129,6 +129,9 @@ namespace TripMate.Data
                 .HasIndex(i => new { i.TripId, i.InvitedUserId })
                 .IsUnique()
                 .HasFilter("[Status] = N'Pending'");
+            // حفظ ایندکس مستقل سفر برای جست‌وجوی تمام دعوت‌نامه‌ها
+            builder.Entity<TripInvitation>()
+                .HasIndex(i => i.TripId);
             // هر سفر چند عکس دارد؛ با حذف سفر، رکورد عکس‌ها هم حذف می‌شود.
             builder.Entity<TripPhoto>()
                 .HasOne(p => p.Trip)

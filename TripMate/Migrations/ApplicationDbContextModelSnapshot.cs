@@ -223,54 +223,6 @@ namespace TripMate.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-
-            modelBuilder.Entity("TripMate.Models.PendingRegistration", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedNever()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<DateTime>("ExpiresAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("NormalizedEmail")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasMaxLength(512)
-                        .HasColumnType("nvarchar(512)");
-
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ExpiresAtUtc");
-
-                    b.HasIndex("NormalizedEmail")
-                        .IsUnique();
-
-                    b.ToTable("PendingRegistrations");
-                });
-
             modelBuilder.Entity("TripMate.Models.DestinationOption", b =>
                 {
                     b.Property<int>("Id")
@@ -298,7 +250,7 @@ namespace TripMate.Migrations
 
                     b.HasIndex("TripId");
 
-                    b.ToTable("DestinationOptions");
+                    b.ToTable("DestinationOptions", (string)null);
                 });
 
             modelBuilder.Entity("TripMate.Models.DestinationVote", b =>
@@ -326,7 +278,7 @@ namespace TripMate.Migrations
                     b.HasIndex("DestinationOptionId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("DestinationVotes");
+                    b.ToTable("DestinationVotes", (string)null);
                 });
 
             modelBuilder.Entity("TripMate.Models.ExpenseShare", b =>
@@ -354,7 +306,7 @@ namespace TripMate.Migrations
                     b.HasIndex("TripExpenseId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("ExpenseShares");
+                    b.ToTable("ExpenseShares", (string)null);
                 });
 
             modelBuilder.Entity("TripMate.Models.PackingItem", b =>
@@ -401,7 +353,53 @@ namespace TripMate.Migrations
 
                     b.HasIndex("TripId");
 
-                    b.ToTable("PackingItems");
+                    b.ToTable("PackingItems", (string)null);
+                });
+
+            modelBuilder.Entity("TripMate.Models.PendingRegistration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.HasIndex("NormalizedEmail")
+                        .IsUnique();
+
+                    b.ToTable("PendingRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("TripMate.Models.Trip", b =>
@@ -461,7 +459,7 @@ namespace TripMate.Migrations
 
                     b.HasIndex("OwnerId");
 
-                    b.ToTable("Trips");
+                    b.ToTable("Trips", (string)null);
                 });
 
             modelBuilder.Entity("TripMate.Models.TripExpense", b =>
@@ -503,7 +501,7 @@ namespace TripMate.Migrations
 
                     b.HasIndex("TripId");
 
-                    b.ToTable("TripExpenses");
+                    b.ToTable("TripExpenses", (string)null);
                 });
 
             modelBuilder.Entity("TripMate.Models.TripInvitation", b =>
@@ -548,7 +546,7 @@ namespace TripMate.Migrations
                         .IsUnique()
                         .HasFilter("[Status] = N'Pending'");
 
-                    b.ToTable("TripInvitations");
+                    b.ToTable("TripInvitations", (string)null);
                 });
 
             modelBuilder.Entity("TripMate.Models.TripMember", b =>
@@ -583,7 +581,7 @@ namespace TripMate.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TripMembers");
+                    b.ToTable("TripMembers", (string)null);
                 });
 
             modelBuilder.Entity("TripMate.Models.TripPhoto", b =>
@@ -623,7 +621,7 @@ namespace TripMate.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TripPhotos");
+                    b.ToTable("TripPhotos", (string)null);
                 });
 
             modelBuilder.Entity("TripMate.Models.TripRoutePoint", b =>
@@ -665,7 +663,7 @@ namespace TripMate.Migrations
 
                     b.HasIndex("TripId");
 
-                    b.ToTable("TripRoutePoints");
+                    b.ToTable("TripRoutePoints", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
