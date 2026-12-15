@@ -169,10 +169,12 @@ namespace TripMate.Controllers
         }
 
         [HttpGet]
-        public IActionResult ConfirmationPending()
+        public IActionResult ConfirmationPending(string? email)
         {
-            var email = TempData["ConfirmationEmail"] as string ?? string.Empty;
-            return View(new ResendConfirmationViewModel { Email = email });
+            var requestedEmail = TempData["ConfirmationEmail"] as string
+                                 ?? email
+                                 ?? string.Empty;
+            return View(new ResendConfirmationViewModel { Email = requestedEmail });
         }
 
         [HttpPost]
@@ -240,18 +242,78 @@ namespace TripMate.Controllers
             string? token,
             string? userId)
         {
-            // Complete registrations created by the new pending-registration flow.
+            Response.Headers.CacheControl = "no-store";
+            Response.Headers["Referrer-Policy"] = "no-referrer";
+
             if (Guid.TryParseExact(id, "N", out var registrationId))
-                return await ConfirmPendingRegistrationAsync(registrationId, token);
+                return await ShowPendingConfirmationAsync(registrationId, token);
 
-            // Keep links issued before this change working for existing accounts.
+            // Legacy links remain supported, but opening the link does not confirm the account.
             if (!string.IsNullOrWhiteSpace(userId))
-                return await ConfirmLegacyEmailAsync(userId, token);
+            {
+                var user = await _userManager.FindByIdAsync(userId);
+                if (user == null || string.IsNullOrWhiteSpace(token))
+                {
+                    TempData["Error"] = "لینک تأیید معتبر نیست. از فرم زیر لینک جدید بگیر.";
+                    return View(
+                        nameof(ConfirmationPending),
+                        new ResendConfirmationViewModel
+                        {
+                            Email = user?.Email ?? string.Empty
+                        });
+                }
 
-            TempData["Error"] = "لینک تأیید معتبر نیست.";
+                if (user.EmailConfirmed)
+                {
+                    TempData["Success"] =
+                        "ایمیل این حساب قبلاً تأیید شده است. اکنون می‌توانی وارد شوی.";
+                    return RedirectToAction(nameof(Login));
+                }
+
+                return View("ConfirmEmail", new ConfirmEmailViewModel
+                {
+                    UserId = user.Id,
+                    Token = token,
+                    Email = user.Email ?? string.Empty
+                });
+            }
+
+            TempData["Error"] = "لینک تأیید معتبر نیست. ایمیلت را وارد کن تا لینک جدید ارسال شود.";
             return View(
                 nameof(ConfirmationPending),
                 new ResendConfirmationViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CompleteConfirmation(
+            ConfirmEmailViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] =
+                    "اطلاعات تأیید ناقص است. لینک را دوباره از ایمیلت باز کن.";
+                return View(nameof(ConfirmationPending),
+                    new ResendConfirmationViewModel { Email = model.Email ?? string.Empty });
+            }
+
+            if (Guid.TryParseExact(model.RegistrationId, "N", out var registrationId) &&
+                string.IsNullOrWhiteSpace(model.UserId))
+            {
+                return await ConfirmPendingRegistrationAsync(registrationId, model.Token);
+            }
+
+            if (!string.IsNullOrWhiteSpace(model.UserId) &&
+                string.IsNullOrWhiteSpace(model.RegistrationId))
+            {
+                return await ConfirmLegacyEmailAsync(model.UserId, model.Token);
+            }
+
+            TempData["Error"] =
+                "لینک تأیید معتبر نیست. از فرم زیر لینک جدید درخواست کن.";
+            return View(
+                nameof(ConfirmationPending),
+                new ResendConfirmationViewModel { Email = model.Email ?? string.Empty });
         }
 
         [HttpGet]
@@ -331,6 +393,50 @@ namespace TripMate.Controllers
             }
 
             return ModelState.IsValid;
+        }
+
+        private async Task<IActionResult> ShowPendingConfirmationAsync(
+            Guid registrationId,
+            string? token)
+        {
+            var pending = await _context.PendingRegistrations
+                .AsNoTracking()
+                .SingleOrDefaultAsync(x => x.Id == registrationId);
+
+            if (pending == null)
+            {
+                TempData["Error"] =
+                    "این لینک معتبر نیست یا قبلاً استفاده شده است. می‌توانی لینک جدید درخواست کنی.";
+                return View(
+                    nameof(ConfirmationPending),
+                    new ResendConfirmationViewModel());
+            }
+
+            var model = new ResendConfirmationViewModel
+            {
+                Email = pending.Email
+            };
+
+            if (pending.ExpiresAtUtc <= DateTime.UtcNow)
+            {
+                TempData["Error"] =
+                    "مهلت این لینک تمام شده است. از فرم زیر لینک تأیید جدید بگیر.";
+                return View(nameof(ConfirmationPending), model);
+            }
+
+            if (!IsValidConfirmationToken(token, pending.TokenHash))
+            {
+                TempData["Error"] =
+                    "لینک تأیید معتبر نیست. از فرم زیر لینک جدید درخواست کن.";
+                return View(nameof(ConfirmationPending), model);
+            }
+
+            return View("ConfirmEmail", new ConfirmEmailViewModel
+            {
+                RegistrationId = pending.Id.ToString("N"),
+                Token = token!,
+                Email = pending.Email
+            });
         }
 
         private async Task<IActionResult> ConfirmPendingRegistrationAsync(
@@ -672,6 +778,22 @@ namespace TripMate.Controllers
         public string Password { get; set; } = string.Empty;
 
         public bool RememberMe { get; set; }
+    }
+
+
+    public class ConfirmEmailViewModel
+    {
+        [StringLength(32)]
+        public string? RegistrationId { get; set; }
+
+        [StringLength(450)]
+        public string? UserId { get; set; }
+
+        [Required]
+        [StringLength(100)]
+        public string Token { get; set; } = string.Empty;
+
+        public string? Email { get; set; }
     }
 
     public class ResendConfirmationViewModel
