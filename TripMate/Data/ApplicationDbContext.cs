@@ -30,9 +30,23 @@ namespace TripMate.Data
         public DbSet<DestinationVote> DestinationVotes { get; set; } = null!;
         public DbSet<TripRoutePoint> TripRoutePoints { get; set; }
         public DbSet<TripPhoto> TripPhotos { get; set; } = null!;
+        public DbSet<PendingRegistration> PendingRegistrations { get; set; } = null!;
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<PendingRegistration>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Id).ValueGeneratedNever();
+                entity.Property(x => x.Email).HasMaxLength(256).IsRequired();
+                entity.Property(x => x.NormalizedEmail).HasMaxLength(256).IsRequired();
+                entity.Property(x => x.FullName).HasMaxLength(100).IsRequired();
+                entity.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
+                entity.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+                entity.HasIndex(x => x.NormalizedEmail).IsUnique();
+                entity.HasIndex(x => x.ExpiresAtUtc);
+            });
 
             // هر سفر می‌تواند چند هزینه داشته باشد.
             builder.Entity<TripExpense>()

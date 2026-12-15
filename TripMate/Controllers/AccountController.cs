@@ -2,16 +2,24 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Encodings.Web;
+using TripMate.Data;
 using TripMate.Models;
 
 namespace TripMate.Controllers
 {
     public class AccountController : Controller
     {
+        private static readonly TimeSpan ConfirmationTokenLifetime = TimeSpan.FromHours(24);
+
+        private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly IEmailSender _emailSender;
@@ -20,6 +28,7 @@ namespace TripMate.Controllers
         private readonly ILogger<AccountController> _logger;
 
         public AccountController(
+            ApplicationDbContext context,
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             IEmailSender emailSender,
@@ -27,6 +36,7 @@ namespace TripMate.Controllers
             IWebHostEnvironment environment,
             ILogger<AccountController> logger)
         {
+            _context = context;
             _userManager = userManager;
             _signInManager = signInManager;
             _emailSender = emailSender;
@@ -46,46 +56,116 @@ namespace TripMate.Controllers
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
             model.Email = model.Email?.Trim() ?? string.Empty;
+            model.FullName = model.FullName?.Trim() ?? string.Empty;
 
             if (!ModelState.IsValid)
                 return View(model);
+
+            var existingUser = await _userManager.FindByEmailAsync(model.Email);
+            if (existingUser != null)
+            {
+                if (!existingUser.EmailConfirmed)
+                {
+                    TempData["ConfirmationEmail"] = model.Email;
+                    TempData["Error"] =
+                        "برای این ایمیل حساب تأییدنشده‌ای وجود دارد. لینک تأیید را دوباره ارسال کن.";
+                    return RedirectToAction(nameof(ConfirmationPending));
+                }
+
+                ModelState.AddModelError(
+                    nameof(model.Email),
+                    "این ایمیل قبلاً ثبت شده است.");
+                return View(model);
+            }
 
             var user = new ApplicationUser
             {
                 UserName = model.Email,
                 Email = model.Email,
-                FullName = model.FullName.Trim()
+                FullName = model.FullName
             };
 
-            var result = await _userManager.CreateAsync(user, model.Password);
+            if (!await ValidateRegistrationAsync(user, model.Password))
+                return View(model);
 
-            if (result.Succeeded)
+            var normalizedEmail = _userManager.NormalizeEmail(model.Email)
+                                  ?? model.Email.ToUpperInvariant();
+            var token = GenerateConfirmationToken();
+            var now = DateTime.UtcNow;
+
+            var pending = await _context.PendingRegistrations
+                .SingleOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail);
+
+            if (pending == null)
             {
-                try
+                pending = new PendingRegistration
                 {
-                    await SendEmailConfirmationAsync(user);
-                    TempData["Success"] =
-                        "حساب ساخته شد. لینک تأیید به ایمیل شما ارسال شد.";
-                }
-                catch (Exception exception)
-                {
-                    _logger.LogError(
-                        exception,
-                        "Could not send the confirmation email for user {UserId}.",
-                        user.Id);
+                    Id = Guid.NewGuid(),
+                    Email = model.Email,
+                    NormalizedEmail = normalizedEmail,
+                    FullName = model.FullName,
+                    PasswordHash = _userManager.PasswordHasher.HashPassword(
+                        user,
+                        model.Password),
+                    TokenHash = HashConfirmationToken(token),
+                    CreatedAtUtc = now,
+                    ExpiresAtUtc = now.Add(ConfirmationTokenLifetime)
+                };
 
-                    TempData["Error"] =
-                        "حساب ساخته شد، اما ارسال ایمیل موفق نبود. تنظیمات ایمیل را بررسی کنید و دوباره درخواست ارسال لینک بدهید.";
-                }
-
-                TempData["ConfirmationEmail"] = user.Email;
-                return RedirectToAction(nameof(ConfirmationPending));
+                _context.PendingRegistrations.Add(pending);
+            }
+            else
+            {
+                pending.Email = model.Email;
+                pending.FullName = model.FullName;
+                pending.PasswordHash = _userManager.PasswordHasher.HashPassword(
+                    user,
+                    model.Password);
+                pending.TokenHash = HashConfirmationToken(token);
+                pending.CreatedAtUtc = now;
+                pending.ExpiresAtUtc = now.Add(ConfirmationTokenLifetime);
             }
 
-            foreach (var error in result.Errors)
-                ModelState.AddModelError(string.Empty, error.Description);
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException exception)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Could not save pending registration for {NormalizedEmail}.",
+                    normalizedEmail);
 
-            return View(model);
+                TempData["Error"] =
+                    "ثبت درخواست انجام نشد. دوباره تلاش کن.";
+                return View(model);
+            }
+
+            try
+            {
+                await SendConfirmationEmailAsync(
+                    pending.Id,
+                    pending.Email,
+                    pending.FullName,
+                    token);
+
+                TempData["Success"] =
+                    "درخواست ثبت‌نام ذخیره شد. برای ساخت حساب، لینک ارسال‌شده به ایمیلت را تأیید کن.";
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(
+                    exception,
+                    "Could not send confirmation email for pending registration {RegistrationId}.",
+                    pending.Id);
+
+                TempData["Error"] =
+                    "درخواست ثبت‌نام ذخیره شد، اما ایمیل ارسال نشد. تنظیمات ایمیل را بررسی کن و از همین صفحه لینک را دوباره بفرست.";
+            }
+
+            TempData["ConfirmationEmail"] = pending.Email;
+            return RedirectToAction(nameof(ConfirmationPending));
         }
 
         [HttpGet]
@@ -105,68 +185,73 @@ namespace TripMate.Controllers
             if (!ModelState.IsValid)
                 return View(nameof(ConfirmationPending), model);
 
-            var user = await _userManager.FindByEmailAsync(model.Email);
+            var normalizedEmail = _userManager.NormalizeEmail(model.Email)
+                                  ?? model.Email.ToUpperInvariant();
+            var pending = await _context.PendingRegistrations
+                .SingleOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail);
 
-            if (user != null && !user.EmailConfirmed)
+            try
             {
-                try
+                if (pending != null)
                 {
-                    await SendEmailConfirmationAsync(user);
+                    var token = GenerateConfirmationToken();
+                    var now = DateTime.UtcNow;
+
+                    pending.TokenHash = HashConfirmationToken(token);
+                    pending.CreatedAtUtc = now;
+                    pending.ExpiresAtUtc = now.Add(ConfirmationTokenLifetime);
+
+                    await _context.SaveChangesAsync();
+
+                    await SendConfirmationEmailAsync(
+                        pending.Id,
+                        pending.Email,
+                        pending.FullName,
+                        token);
                 }
-                catch (Exception exception)
+                else
                 {
-                    _logger.LogError(
-                        exception,
-                        "Could not resend the confirmation email for user {UserId}.",
-                        user.Id);
+                    // Support accounts created by the previous email-confirmation flow.
+                    var legacyUser = await _userManager.FindByEmailAsync(model.Email);
+                    if (legacyUser != null && !legacyUser.EmailConfirmed)
+                        await SendLegacyConfirmationEmailAsync(legacyUser);
                 }
+
+                TempData["Success"] =
+                    "اگر درخواست تأیید معتبری برای این ایمیل وجود داشته باشد، لینک جدید ارسال خواهد شد.";
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(
+                    exception,
+                    "Could not resend confirmation email for {NormalizedEmail}.",
+                    normalizedEmail);
+
+                TempData["Error"] =
+                    "ارسال لینک موفق نبود. تنظیمات ایمیل را بررسی کن و دوباره تلاش کن.";
             }
 
-            // Keep the response identical whether or not the account exists.
-            TempData["Success"] =
-                "اگر حساب تأییدنشده‌ای با این ایمیل وجود داشته باشد، لینک تأیید جدید ارسال خواهد شد.";
-            TempData["ConfirmationEmail"] = model.Email;
-
-            return RedirectToAction(nameof(ConfirmationPending));
+            return View(nameof(ConfirmationPending), model);
         }
 
         [HttpGet]
-        public async Task<IActionResult> ConfirmEmail(string? userId, string? token)
+        public async Task<IActionResult> ConfirmEmail(
+            string? id,
+            string? token,
+            string? userId)
         {
-            if (string.IsNullOrWhiteSpace(userId) ||
-                string.IsNullOrWhiteSpace(token))
-            {
-                TempData["Error"] = "لینک تأیید ایمیل معتبر نیست.";
-                return RedirectToAction(nameof(Login));
-            }
+            // Complete registrations created by the new pending-registration flow.
+            if (Guid.TryParseExact(id, "N", out var registrationId))
+                return await ConfirmPendingRegistrationAsync(registrationId, token);
 
-            var user = await _userManager.FindByIdAsync(userId);
+            // Keep links issued before this change working for existing accounts.
+            if (!string.IsNullOrWhiteSpace(userId))
+                return await ConfirmLegacyEmailAsync(userId, token);
 
-            if (user == null)
-            {
-                TempData["Error"] = "لینک تأیید ایمیل معتبر نیست یا حساب کاربری پیدا نشد.";
-                return RedirectToAction(nameof(Login));
-            }
-
-            if (user.EmailConfirmed)
-            {
-                TempData["Success"] = "ایمیل این حساب قبلاً تأیید شده است. می‌توانید وارد شوید.";
-                return RedirectToAction(nameof(Login));
-            }
-
-            var result = await _userManager.ConfirmEmailAsync(user, token);
-
-            if (result.Succeeded)
-            {
-                TempData["Success"] = "ایمیل شما با موفقیت تأیید شد. اکنون می‌توانید وارد شوید.";
-            }
-            else
-            {
-                TempData["Error"] =
-                    "لینک تأیید نامعتبر یا منقضی شده است. برای دریافت لینک جدید درخواست بدهید.";
-            }
-
-            return RedirectToAction(nameof(Login));
+            TempData["Error"] = "لینک تأیید معتبر نیست.";
+            return View(
+                nameof(ConfirmationPending),
+                new ResendConfirmationViewModel());
         }
 
         [HttpGet]
@@ -223,14 +308,239 @@ namespace TripMate.Controllers
             return RedirectToAction(nameof(Login));
         }
 
-        private async Task SendEmailConfirmationAsync(ApplicationUser user)
+        private async Task<bool> ValidateRegistrationAsync(
+            ApplicationUser user,
+            string password)
         {
-            var email = user.Email;
+            foreach (var validator in _userManager.UserValidators)
+            {
+                var result = await validator.ValidateAsync(_userManager, user);
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError(string.Empty, error.Description);
+            }
 
-            if (string.IsNullOrWhiteSpace(email))
-                throw new InvalidOperationException(
-                    "A valid email address is required for confirmation.");
+            foreach (var validator in _userManager.PasswordValidators)
+            {
+                var result = await validator.ValidateAsync(
+                    _userManager,
+                    user,
+                    password);
 
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError(nameof(RegisterViewModel.Password), error.Description);
+            }
+
+            return ModelState.IsValid;
+        }
+
+        private async Task<IActionResult> ConfirmPendingRegistrationAsync(
+            Guid registrationId,
+            string? token)
+        {
+            var pending = await _context.PendingRegistrations
+                .SingleOrDefaultAsync(x => x.Id == registrationId);
+
+            if (pending == null)
+            {
+                TempData["Error"] =
+                    "این لینک معتبر نیست یا قبلاً استفاده شده است. می‌توانی درخواست لینک جدید بدهی.";
+                return View(
+                    nameof(ConfirmationPending),
+                    new ResendConfirmationViewModel());
+            }
+
+            var model = new ResendConfirmationViewModel
+            {
+                Email = pending.Email
+            };
+
+            if (pending.ExpiresAtUtc <= DateTime.UtcNow)
+            {
+                TempData["Error"] =
+                    "مهلت این لینک تمام شده است. از فرم زیر لینک تأیید جدید بگیر.";
+                return View(nameof(ConfirmationPending), model);
+            }
+
+            if (!IsValidConfirmationToken(token, pending.TokenHash))
+            {
+                TempData["Error"] =
+                    "لینک تأیید معتبر نیست. از فرم زیر لینک جدید درخواست کن.";
+                return View(nameof(ConfirmationPending), model);
+            }
+
+            var existingUser = await _userManager.FindByEmailAsync(pending.Email);
+            if (existingUser != null)
+            {
+                if (existingUser.EmailConfirmed)
+                {
+                    _context.PendingRegistrations.Remove(pending);
+                    await _context.SaveChangesAsync();
+                    TempData["Success"] =
+                        "ایمیل این حساب قبلاً تأیید شده است. اکنون می‌توانی وارد شوی.";
+                    return RedirectToAction(nameof(Login));
+                }
+
+                TempData["Error"] =
+                    "برای این ایمیل حساب تأییدنشده‌ای از قبل وجود دارد. لینک آن حساب را دوباره ارسال کن.";
+                return View(nameof(ConfirmationPending), model);
+            }
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var user = new ApplicationUser
+                {
+                    UserName = pending.Email,
+                    Email = pending.Email,
+                    FullName = pending.FullName,
+                    EmailConfirmed = true,
+                    PasswordHash = pending.PasswordHash
+                };
+
+                var createResult = await _userManager.CreateAsync(user);
+                if (!createResult.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+
+                    var existingAfterFailure =
+                        await _userManager.FindByEmailAsync(model.Email);
+
+                    if (existingAfterFailure?.EmailConfirmed == true)
+                    {
+                        _context.PendingRegistrations.Remove(pending);
+                        await _context.SaveChangesAsync();
+
+                        TempData["Success"] =
+                            "ایمیل این حساب قبلاً تأیید شده است. اکنون می‌توانی وارد شوی.";
+                        return RedirectToAction(nameof(Login));
+                    }
+
+                    foreach (var error in createResult.Errors)
+                        ModelState.AddModelError(string.Empty, error.Description);
+
+                    TempData["Error"] =
+                        "ساخت حساب پس از تأیید ایمیل موفق نبود. می‌توانی لینک جدید درخواست کنی.";
+                    return View(nameof(ConfirmationPending), model);
+                }
+
+                _context.PendingRegistrations.Remove(pending);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                TempData["Success"] =
+                    "ایمیل با موفقیت تأیید شد و حساب کاربری ساخته شد. اکنون وارد شو.";
+                return RedirectToAction(nameof(Login));
+            }
+            catch (DbUpdateException exception)
+            {
+                await transaction.RollbackAsync();
+                _context.ChangeTracker.Clear();
+
+                _logger.LogError(
+                    exception,
+                    "Could not create account for confirmed pending registration {RegistrationId}.",
+                    registrationId);
+
+                var createdUser = await _userManager.FindByEmailAsync(model.Email);
+                if (createdUser?.EmailConfirmed == true)
+                {
+                    var stalePending = await _context.PendingRegistrations
+                        .SingleOrDefaultAsync(x => x.Id == registrationId);
+
+                    if (stalePending != null)
+                    {
+                        _context.PendingRegistrations.Remove(stalePending);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    TempData["Success"] =
+                        "ایمیل شما تأیید شده است. اکنون می‌توانی وارد شوی.";
+                    return RedirectToAction(nameof(Login));
+                }
+
+                TempData["Error"] =
+                    "ساخت حساب کامل نشد. از فرم زیر لینک تأیید جدید درخواست کن.";
+                return View(nameof(ConfirmationPending), model);
+            }
+        }
+
+        private async Task<IActionResult> ConfirmLegacyEmailAsync(
+            string userId,
+            string? token)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user == null || string.IsNullOrWhiteSpace(token))
+            {
+                TempData["Error"] =
+                    "لینک تأیید معتبر نیست. ایمیل را وارد کن تا لینک جدید ارسال شود.";
+                return View(
+                    nameof(ConfirmationPending),
+                    new ResendConfirmationViewModel());
+            }
+
+            if (user.EmailConfirmed)
+            {
+                TempData["Success"] =
+                    "ایمیل این حساب قبلاً تأیید شده است. اکنون می‌توانی وارد شوی.";
+                return RedirectToAction(nameof(Login));
+            }
+
+            var result = await _userManager.ConfirmEmailAsync(user, token);
+            if (result.Succeeded)
+            {
+                TempData["Success"] =
+                    "ایمیل با موفقیت تأیید شد. اکنون می‌توانی وارد شوی.";
+                return RedirectToAction(nameof(Login));
+            }
+
+            TempData["Error"] =
+                "لینک تأیید معتبر نیست یا منقضی شده است. از فرم زیر لینک جدید بگیر.";
+            return View(
+                nameof(ConfirmationPending),
+                new ResendConfirmationViewModel { Email = user.Email ?? string.Empty });
+        }
+
+        private async Task SendConfirmationEmailAsync(
+            Guid registrationId,
+            string email,
+            string fullName,
+            string token)
+        {
+            var confirmationUrl = BuildConfirmationUrl(new
+            {
+                id = registrationId.ToString("N"),
+                token
+            });
+
+            await SendConfirmationMessageAsync(
+                email,
+                fullName,
+                confirmationUrl);
+        }
+
+        private async Task SendLegacyConfirmationEmailAsync(ApplicationUser user)
+        {
+            if (string.IsNullOrWhiteSpace(user.Email))
+                return;
+
+            var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            var confirmationUrl = BuildConfirmationUrl(new
+            {
+                userId = user.Id,
+                token
+            });
+
+            await SendConfirmationMessageAsync(
+                user.Email,
+                user.FullName ?? user.Email,
+                confirmationUrl);
+        }
+
+        private string BuildConfirmationUrl(object routeValues)
+        {
             var configuredBaseUrl = _configuration["App:PublicBaseUrl"];
 
             if (!Uri.TryCreate(
@@ -254,20 +564,26 @@ namespace TripMate.Controllers
                     "App:PublicBaseUrl must use HTTPS outside Development.");
             }
 
-            var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-            var confirmationUrl = Url.Action(
+            var url = Url.Action(
                 nameof(ConfirmEmail),
                 "Account",
-                new { userId = user.Id, token },
+                routeValues,
                 publicUri.Scheme,
                 publicUri.Authority);
 
-            if (string.IsNullOrWhiteSpace(confirmationUrl))
+            if (string.IsNullOrWhiteSpace(url))
                 throw new InvalidOperationException(
                     "Could not generate the email confirmation URL.");
 
-            var safeName = HtmlEncoder.Default.Encode(
-                user.FullName ?? email);
+            return url;
+        }
+
+        private async Task SendConfirmationMessageAsync(
+            string email,
+            string? fullName,
+            string confirmationUrl)
+        {
+            var safeName = HtmlEncoder.Default.Encode(fullName ?? email);
             var safeUrl = HtmlEncoder.Default.Encode(confirmationUrl);
 
             var htmlMessage = $"""
@@ -276,17 +592,51 @@ namespace TripMate.Controllers
                 <body style="font-family:Arial,sans-serif;line-height:2;color:#173247">
                     <h2>تأیید ایمیل TripMate</h2>
                     <p>سلام {safeName}،</p>
-                    <p>برای فعال‌کردن حساب خود، روی لینک زیر کلیک کنید:</p>
-                    <p><a href="{safeUrl}">تأیید آدرس ایمیل</a></p>
-                    <p>اگر شما در TripMate ثبت‌نام نکرده‌اید، این پیام را نادیده بگیرید.</p>
+                    <p>برای تأیید ایمیل و ساخت حساب کاربری، روی لینک زیر کلیک کن:</p>
+                    <p><a href="{safeUrl}">تأیید ایمیل و فعال‌سازی حساب</a></p>
+                    <p>این لینک تا ۲۴ ساعت معتبر است.</p>
+                    <p>اگر تو در TripMate ثبت‌نام نکرده‌ای، این پیام را نادیده بگیر.</p>
                 </body>
                 </html>
                 """;
 
             await _emailSender.SendEmailAsync(
                 email,
-                "تأیید آدرس ایمیل حساب TripMate",
+                "تأیید ایمیل حساب TripMate",
                 htmlMessage);
+        }
+
+        private static string GenerateConfirmationToken()
+        {
+            return WebEncoders.Base64UrlEncode(
+                RandomNumberGenerator.GetBytes(32));
+        }
+
+        private static string HashConfirmationToken(string token)
+        {
+            return Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+        }
+
+        private static bool IsValidConfirmationToken(
+            string? token,
+            string storedTokenHash)
+        {
+            if (string.IsNullOrWhiteSpace(token) || token.Length > 100)
+                return false;
+
+            try
+            {
+                var expected = Convert.FromHexString(storedTokenHash);
+                var actual = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+
+                return expected.Length == actual.Length &&
+                       CryptographicOperations.FixedTimeEquals(expected, actual);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
         }
     }
 
