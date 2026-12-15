@@ -8,14 +8,14 @@ namespace TripMate.Services
 {
     public sealed class SmtpEmailOptions
     {
-        public string Host { get; set; } = string.Empty;
+        public string Host { get; set; } = "smtp.gmail.com";
         public int Port { get; set; } = 587;
         public bool EnableSsl { get; set; } = true;
         public string Username { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
         public string From { get; set; } = string.Empty;
         public string FromName { get; set; } = "TripMate";
-        public int TimeoutSeconds { get; set; } = 15;
+        public int TimeoutSeconds { get; set; } = 20;
     }
 
     public sealed class SmtpEmailSender : IEmailSender
@@ -33,17 +33,37 @@ namespace TripMate.Services
             string htmlMessage)
         {
             if (string.IsNullOrWhiteSpace(_options.Host) ||
-                _options.Port is < 1 or > 65535 ||
-                string.IsNullOrWhiteSpace(_options.From))
+                _options.Port is < 1 or > 65535)
             {
                 throw new InvalidOperationException(
-                    "SMTP is not configured. Set Email:Smtp:Host and Email:Smtp:From.");
+                    "SMTP host or port is invalid. Check Email:Smtp:Host and Email:Smtp:Port.");
             }
+
+            if (string.IsNullOrWhiteSpace(_options.Username) ||
+                string.IsNullOrWhiteSpace(_options.Password))
+            {
+                throw new InvalidOperationException(
+                    "SMTP authentication is not configured. Set Email:Smtp:Username and Email:Smtp:Password to your Gmail address and Google App Password.");
+            }
+
+            if (_options.Host.Equals("smtp.gmail.com", StringComparison.OrdinalIgnoreCase) &&
+                (_options.Port != 587 || !_options.EnableSsl))
+            {
+                throw new InvalidOperationException(
+                    "Gmail SMTP requires smtp.gmail.com on port 587 with TLS enabled.");
+            }
+
+            var fromAddress = string.IsNullOrWhiteSpace(_options.From)
+                ? _options.Username.Trim()
+                : _options.From.Trim();
+
+            var appPassword = string.Concat(
+                _options.Password.Where(character => !char.IsWhiteSpace(character)));
 
             using var message = new MailMessage
             {
                 From = new MailAddress(
-                    _options.From,
+                    fromAddress,
                     _options.FromName,
                     Encoding.UTF8),
                 Subject = subject,
@@ -55,18 +75,16 @@ namespace TripMate.Services
 
             message.To.Add(new MailAddress(email));
 
-            using var client = new SmtpClient(_options.Host, _options.Port)
+            using var client = new SmtpClient(_options.Host.Trim(), _options.Port)
             {
+                DeliveryMethod = SmtpDeliveryMethod.Network,
                 EnableSsl = _options.EnableSsl,
-                Timeout = Math.Clamp(_options.TimeoutSeconds, 5, 120) * 1000
+                UseDefaultCredentials = false,
+                Timeout = Math.Clamp(_options.TimeoutSeconds, 5, 120) * 1000,
+                Credentials = new NetworkCredential(
+                    _options.Username.Trim(),
+                    appPassword)
             };
-
-            if (!string.IsNullOrWhiteSpace(_options.Username))
-            {
-                client.Credentials = new NetworkCredential(
-                    _options.Username,
-                    _options.Password);
-            }
 
             await client.SendMailAsync(message);
         }

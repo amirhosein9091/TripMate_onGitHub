@@ -648,23 +648,37 @@ namespace TripMate.Controllers
         private string BuildConfirmationUrl(object routeValues)
         {
             var configuredBaseUrl = _configuration["App:PublicBaseUrl"];
-
-            if (!Uri.TryCreate(
+            var hasValidPublicUrl = Uri.TryCreate(
                     configuredBaseUrl,
                     UriKind.Absolute,
-                    out var publicUri) ||
-                (publicUri.Scheme != Uri.UriSchemeHttps &&
-                 publicUri.Scheme != Uri.UriSchemeHttp) ||
-                !string.IsNullOrEmpty(publicUri.UserInfo) ||
-                !string.IsNullOrEmpty(publicUri.Query) ||
-                !string.IsNullOrEmpty(publicUri.Fragment))
+                    out var publicUri) &&
+                (publicUri.Scheme == Uri.UriSchemeHttps ||
+                 publicUri.Scheme == Uri.UriSchemeHttp) &&
+                string.IsNullOrEmpty(publicUri.UserInfo) &&
+                string.IsNullOrEmpty(publicUri.Query) &&
+                string.IsNullOrEmpty(publicUri.Fragment);
+
+            if (!hasValidPublicUrl &&
+                string.IsNullOrWhiteSpace(configuredBaseUrl) &&
+                _environment.IsDevelopment())
+            {
+                var requestOrigin = $"{Request.Scheme}://{Request.Host.Value}";
+                hasValidPublicUrl = Uri.TryCreate(
+                        requestOrigin,
+                        UriKind.Absolute,
+                        out publicUri) &&
+                    (publicUri.Scheme == Uri.UriSchemeHttps ||
+                     publicUri.Scheme == Uri.UriSchemeHttp);
+            }
+
+            if (!hasValidPublicUrl)
             {
                 throw new InvalidOperationException(
                     "Configure App:PublicBaseUrl with the public absolute application URL.");
             }
 
             if (!_environment.IsDevelopment() &&
-                publicUri.Scheme != Uri.UriSchemeHttps)
+                publicUri!.Scheme != Uri.UriSchemeHttps)
             {
                 throw new InvalidOperationException(
                     "App:PublicBaseUrl must use HTTPS outside Development.");
@@ -674,7 +688,7 @@ namespace TripMate.Controllers
                 nameof(ConfirmEmail),
                 "Account",
                 routeValues,
-                publicUri.Scheme,
+                publicUri!.Scheme,
                 publicUri.Authority);
 
             if (string.IsNullOrWhiteSpace(url))

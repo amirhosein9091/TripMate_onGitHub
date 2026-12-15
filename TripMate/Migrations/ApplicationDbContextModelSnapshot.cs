@@ -359,6 +359,7 @@ namespace TripMate.Migrations
             modelBuilder.Entity("TripMate.Models.PendingRegistration", b =>
                 {
                     b.Property<Guid>("Id")
+                        .ValueGeneratedNever()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAtUtc")

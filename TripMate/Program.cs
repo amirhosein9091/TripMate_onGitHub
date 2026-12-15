@@ -54,8 +54,7 @@ await using (var scope = app.Services.CreateAsyncScope())
     const string adminRole = "Admin";
     const string adminEmail = "admin@tripmate.local";
     const string adminUserName = "admin";
-    //var adminPassword = builder.Configuration["AdminAccount:Password"];
-    const string adminPassword = "52608392Aa@";
+    var adminPassword = builder.Configuration["AdminAccount:Password"];
 
     if (!await roleManager.RoleExistsAsync(adminRole))
     {
