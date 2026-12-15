@@ -1,21 +1,29 @@
-
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using TripMate.Data;
 using TripMate.Models;
+using TripMate.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Register MVC services
+// Register MVC and email delivery services.
 builder.Services.AddControllersWithViews();
 builder.Services.AddMemoryCache();
-// Register SQL Server database
+builder.Services.Configure<SmtpEmailOptions>(
+    builder.Configuration.GetSection("Email:Smtp"));
+builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
+
+// Register SQL Server database.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
+
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
         options.User.RequireUniqueEmail = true;
+        options.SignIn.RequireConfirmedEmail = true;
 
         options.Password.RequiredLength = 8;
         options.Password.RequireDigit = true;
@@ -25,11 +33,13 @@ builder.Services
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/Login";
 });
+
 var app = builder.Build();
 
 // Seed the permanent administrator account when its password is supplied
@@ -118,7 +128,6 @@ await using (var scope = app.Services.CreateAsyncScope())
         }
     }
 }
-
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
