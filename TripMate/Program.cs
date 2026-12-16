@@ -1,18 +1,13 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using TripMate.Data;
 using TripMate.Models;
-using TripMate.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Register MVC and email delivery services.
+// Register MVC services.
 builder.Services.AddControllersWithViews();
 builder.Services.AddMemoryCache();
-builder.Services.Configure<SmtpEmailOptions>(
-    builder.Configuration.GetSection("Email:Smtp"));
-builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
 
 // Register SQL Server database.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -23,7 +18,6 @@ builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
         options.User.RequireUniqueEmail = true;
-        options.SignIn.RequireConfirmedEmail = true;
 
         options.Password.RequiredLength = 8;
         options.Password.RequireDigit = true;
@@ -41,14 +35,6 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 var app = builder.Build();
-
-// Warn at startup when confirmation emails cannot be sent (see EMAIL_SETUP.md).
-if (string.IsNullOrWhiteSpace(app.Configuration["Email:Smtp:Username"]) ||
-    string.IsNullOrWhiteSpace(app.Configuration["Email:Smtp:Password"]))
-{
-    app.Logger.LogWarning(
-        "Email:Smtp:Username or Email:Smtp:Password is empty. No real email will be sent; in Development messages are saved to App_Data/DevEmails. See EMAIL_SETUP.md.");
-}
 
 // Seed the permanent administrator account when its password is supplied
 // through the hosting environment (AdminAccount__Password).

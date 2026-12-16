@@ -38,9 +38,6 @@ _ReSharper*/
 !.env.example
 secrets.json
 
-# Emails saved locally when SMTP is not configured
-TripMate/App_Data/DevEmails/
-
 # User-uploaded trip photos (keep existing tracked files unchanged)
 TripMate/App_Data/TripPhotos/*
 !TripMate/App_Data/TripPhotos/.gitkeep

@@ -13,14 +13,6 @@
         <div asp-validation-summary="ModelOnly"
              class="text-danger mb-3"></div>
 
-        @if (ViewBag.UnconfirmedEmail == true)
-        {
-            <div class="alert alert-warning">
-                ایمیل این حساب هنوز تأیید نشده است.
-                <a asp-action="ConfirmationPending">ارسال مجدد لینک تأیید</a>
-            </div>
-        }
-
         <div class="mb-3">
             <label asp-for="Email" class="form-label">ایمیل</label>
             <input asp-for="Email" type="email" class="form-control" autocomplete="username" />
@@ -48,10 +40,6 @@
     <p class="mt-3">
         حساب نداری؟
         <a asp-action="Register">ثبت‌نام کن</a>
-    </p>
-    <p>
-        ایمیلت را تأیید نکرده‌ای؟
-        <a asp-action="ConfirmationPending">ارسال دوباره لینک تأیید</a>
     </p>
 </div>
 
