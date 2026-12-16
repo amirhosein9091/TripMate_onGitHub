@@ -42,6 +42,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var app = builder.Build();
 
+// Warn at startup when confirmation emails cannot be sent (see EMAIL_SETUP.md).
+if (string.IsNullOrWhiteSpace(app.Configuration["Email:Smtp:Username"]) ||
+    string.IsNullOrWhiteSpace(app.Configuration["Email:Smtp:Password"]))
+{
+    app.Logger.LogWarning(
+        "Confirmation emails will not be sent: Email:Smtp:Username or Email:Smtp:Password is empty. See EMAIL_SETUP.md.");
+}
+
 // Seed the permanent administrator account when its password is supplied
 // through the hosting environment (AdminAccount__Password).
 await using (var scope = app.Services.CreateAsyncScope())
