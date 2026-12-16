@@ -47,7 +47,7 @@ if (string.IsNullOrWhiteSpace(app.Configuration["Email:Smtp:Username"]) ||
     string.IsNullOrWhiteSpace(app.Configuration["Email:Smtp:Password"]))
 {
     app.Logger.LogWarning(
-        "Confirmation emails will not be sent: Email:Smtp:Username or Email:Smtp:Password is empty. See EMAIL_SETUP.md.");
+        "Email:Smtp:Username or Email:Smtp:Password is empty. No real email will be sent; in Development messages are saved to App_Data/DevEmails. See EMAIL_SETUP.md.");
 }
 
 // Seed the permanent administrator account when its password is supplied

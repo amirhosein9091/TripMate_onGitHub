@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Mail;
@@ -22,9 +24,17 @@ namespace TripMate.Services
     {
         private readonly SmtpEmailOptions _options;
 
-        public SmtpEmailSender(IOptions<SmtpEmailOptions> options)
+        private readonly IHostEnvironment _environment;
+        private readonly ILogger<SmtpEmailSender> _logger;
+
+        public SmtpEmailSender(
+            IOptions<SmtpEmailOptions> options,
+            IHostEnvironment environment,
+            ILogger<SmtpEmailSender> logger)
         {
             _options = options.Value;
+            _environment = environment;
+            _logger = logger;
         }
 
         public async Task SendEmailAsync(
@@ -42,6 +52,13 @@ namespace TripMate.Services
             if (string.IsNullOrWhiteSpace(_options.Username) ||
                 string.IsNullOrWhiteSpace(_options.Password))
             {
+                // Local testing without a mail account: save the message to a file.
+                if (_environment.IsDevelopment())
+                {
+                    await SaveToFileAsync(email, subject, htmlMessage);
+                    return;
+                }
+
                 throw new InvalidOperationException(
                     "SMTP authentication is not configured. Set Email:Smtp:Username and Email:Smtp:Password to your Gmail address and Google App Password.");
             }
@@ -87,6 +104,24 @@ namespace TripMate.Services
             };
 
             await client.SendMailAsync(message);
+        }
+
+        private async Task SaveToFileAsync(
+            string email,
+            string subject,
+            string htmlMessage)
+        {
+            var folder = Path.Combine(
+                _environment.ContentRootPath, "App_Data", "DevEmails");
+            Directory.CreateDirectory(folder);
+
+            var path = Path.Combine(
+                folder, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}.html");
+            await File.WriteAllTextAsync(path, htmlMessage, Encoding.UTF8);
+
+            _logger.LogWarning(
+                "SMTP is not configured, so the email \"{Subject}\" to {Email} was NOT sent. Open this file to see it: {Path}",
+                subject, email, path);
         }
     }
 }
